@@ -1,0 +1,238 @@
+---
+title: Settings API
+description: API endpoints for managing user settings and account preferences
+order: 8
+---
+
+# Settings API
+
+The Settings API handles user preferences, notification settings, password management, and account deletion.
+
+## Base URL
+
+```
+/api/settings
+```
+
+---
+
+## Get User Settings
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Get the current user's settings.
+
+**Response:**
+
+```json
+{
+  "settings": {
+    "emailNotifications": true,
+    "callInviteNotifications": true,
+    "contactRequestNotifications": true,
+    "meetingReminderNotifications": true,
+    "muteOnJoin": false,
+    "videoOffOnJoin": false
+  }
+}
+```
+
+---
+
+## Update User Settings
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Update user settings. All fields are optional - only include fields you want to change.
+
+**Request Body:**
+
+```json
+{
+  "emailNotifications": true,
+  "callInviteNotifications": true,
+  "contactRequestNotifications": true,
+  "meetingReminderNotifications": true,
+  "muteOnJoin": false,
+  "videoOffOnJoin": false
+}
+```
+
+**Settings Fields:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `emailNotifications` | `boolean` | Enable/disable all email notifications |
+| `callInviteNotifications` | `boolean` | Receive email when invited to calls |
+| `contactRequestNotifications` | `boolean` | Receive email for contact requests |
+| `meetingReminderNotifications` | `boolean` | Receive reminder emails before scheduled meetings |
+| `muteOnJoin` | `boolean` | Auto-mute microphone when joining calls |
+| `videoOffOnJoin` | `boolean` | Auto-disable camera when joining calls |
+
+**Response:**
+
+```json
+{
+  "settings": {
+    "emailNotifications": true,
+    "callInviteNotifications": false,
+    "contactRequestNotifications": true,
+    "meetingReminderNotifications": true,
+    "muteOnJoin": true,
+    "videoOffOnJoin": false
+  },
+  "message": "Settings updated successfully"
+}
+```
+
+---
+
+## Get Account Information
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/account</code>
+  </div>
+</div>
+
+Get account information including authentication methods and connected accounts.
+
+**Response:**
+
+```json
+{
+  "hasPassword": true,
+  "connectedAccounts": [
+    {
+      "provider": "google",
+      "providerId": "google_123456",
+      "email": "user@gmail.com",
+      "createdAt": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+**Notes:**
+- `hasPassword` indicates if the user has set up password authentication
+- Users who signed up only with OAuth won't have a password set
+- `connectedAccounts` lists all OAuth providers linked to the account
+
+---
+
+## Change Password
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/change-password</code>
+  </div>
+</div>
+
+Change the user's password.
+
+**Request Body:**
+
+```json
+{
+  "currentPassword": "old_password_123",
+  "newPassword": "new_secure_password_456"
+}
+```
+
+**Validation:**
+
+| Field | Rules |
+|-------|-------|
+| `currentPassword` | Required, must match current password |
+| `newPassword` | Required, 8-128 characters |
+
+**Response:**
+
+```json
+{
+  "message": "Password changed successfully"
+}
+```
+
+**Errors:**
+
+| Status | Description |
+|--------|-------------|
+| `400` | Current password is incorrect |
+| `400` | New password doesn't meet requirements |
+| `400` | User doesn't have password auth (OAuth only) |
+
+---
+
+## Delete Account
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/account</code>
+  </div>
+</div>
+
+Permanently delete the user's account and all associated data.
+
+**Request Body:**
+
+```json
+{
+  "confirmText": "DELETE MY ACCOUNT"
+}
+```
+
+**Response:**
+
+```json
+{
+  "message": "Account deleted successfully"
+}
+```
+
+**Errors:**
+
+| Status | Description |
+|--------|-------------|
+| `400` | Confirmation text doesn't match exactly |
+
+**Warning:** This action is irreversible. The following data will be deleted:
+- User profile and settings
+- All contacts and contact requests
+- Call history and participation records
+- Scheduled meetings
+- Notes and AI-generated summaries
+- Recording permissions
+
+---
+
+## Settings Schema
+
+All available settings with their types and defaults:
+
+```typescript
+interface UserSettings {
+  // Notification Preferences
+  emailNotifications: boolean;          // default: true
+  callInviteNotifications: boolean;     // default: true
+  contactRequestNotifications: boolean; // default: true
+  meetingReminderNotifications: boolean;// default: true
+
+  // Call Preferences
+  muteOnJoin: boolean;                  // default: false
+  videoOffOnJoin: boolean;              // default: false
+}
+```

@@ -1,0 +1,123 @@
+---
+title: Feedback API
+description: Submit user feedback, bug reports, and feature requests
+order: 13
+---
+
+# Feedback API
+
+Submit user feedback, bug reports, and feature requests to the Surf team.
+
+## Base URL
+
+```
+/api/thoughts
+```
+
+---
+
+## Submit Feedback
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/create</code>
+  </div>
+</div>
+
+Submit feedback or report an issue.
+
+**Request Body:**
+
+```json
+{
+  "description": "The video quality drops when more than 4 people join",
+  "type": "bug"
+}
+```
+
+**Validation:**
+
+| Field | Type | Required | Constraints |
+|-------|------|----------|-------------|
+| description | string | Yes | Min 1 character |
+| type | enum | Yes | See types below |
+
+**Feedback Types:**
+
+| Type | Description |
+|------|-------------|
+| `thoughts` | General feedback or suggestions |
+| `bug` | Bug report |
+| `feature` | Feature request |
+| `improvement` | Enhancement to existing feature |
+| `other` | Miscellaneous |
+
+**Response:**
+
+```json
+{
+  "id": "thought_abc123",
+  "description": "The video quality drops when more than 4 people join",
+  "type": "bug",
+  "user": {
+    "id": "user_xyz",
+    "email": "user@example.com",
+    "name": "John Doe"
+  },
+  "createdAt": "2024-01-15T10:00:00Z"
+}
+```
+
+---
+
+## Feedback Flow
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                     Feedback Submission                         │
+├────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  User submits feedback                                          │
+│     │                                                           │
+│     ├──► Validate input                                        │
+│     │    └─► Check description length, valid type              │
+│     │                                                           │
+│     ├──► Store in database                                     │
+│     │    └─► With user info for follow-up                      │
+│     │                                                           │
+│     └──► Notify team                                           │
+│          └─► Slack webhook / email notification                │
+│                                                                 │
+└────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Error Handling
+
+| Status | Error | Description |
+|--------|-------|-------------|
+| 400 | Missing description | Description is required |
+| 400 | Invalid type | Type must be one of the valid options |
+| 401 | Unauthorized | Not authenticated |
+| 500 | Unexpected error | Server error |
+
+---
+
+## Best Practices
+
+When submitting bug reports:
+
+1. **Be specific** - Describe exactly what happened
+2. **Include steps** - How to reproduce the issue
+3. **Note environment** - Browser, OS, network conditions
+4. **Add context** - Number of participants, call duration, etc.
+
+Example bug report:
+```json
+{
+  "description": "Video freezes after 30 minutes. Chrome 120, macOS, WiFi. 5 participants. Reproducible.",
+  "type": "bug"
+}
+```

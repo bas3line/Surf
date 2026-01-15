@@ -1,0 +1,200 @@
+---
+title: Media Server Overview
+description: High-level architecture of the Rust WebRTC SFU
+order: 1
+---
+
+# Media Server Overview
+
+Surf-Media is a **Selective Forwarding Unit (SFU)** written in Rust. It handles real-time video/audio communication for Surf Meet.
+
+---
+
+## What is an SFU?
+
+An SFU receives media from each participant and forwards it to everyone else **without mixing or transcoding**.
+
+<img src="/diagrams/sfu-architecture.svg" alt="SFU Architecture" class="w-full my-6 rounded-lg" />
+
+**Why SFU over MCU (Mixing)?**
+
+| | SFU (Surf-Media) | MCU (Traditional) |
+|---|---|---|
+| **CPU Usage** | Low (just routing) | High (mixing all streams) |
+| **Latency** | ~50-100ms | ~200-500ms |
+| **Quality** | Original preserved | Re-encoded |
+| **Scalability** | Linear | Exponential |
+| **Flexibility** | Each viewer controls their view | Everyone sees the same |
+
+---
+
+## How It Fits Together
+
+```
+                  ┌─────────────────────────────────────────┐
+                  │              Surf-Media                  │
+                  │            (Rust + Axum)                 │
+                  └──────────────────┬──────────────────────┘
+                                     │
+         ┌───────────────────────────┼───────────────────────────┐
+         │                           │                           │
+         ▼                           ▼                           ▼
+┌─────────────────┐       ┌─────────────────┐       ┌─────────────────┐
+│   User's Video  │       │   User's Audio  │       │  Screen Share   │
+│   (VP8/VP9)     │       │   (Opus)        │       │  (VP8/VP9)      │
+└────────┬────────┘       └────────┬────────┘       └────────┬────────┘
+         │                         │                         │
+         └─────────────────────────┴─────────────────────────┘
+                                   │
+                                   │  Forward to all
+                                   │  other participants
+                                   ▼
+                    ┌─────────────────────────────┐
+                    │  All other participants     │
+                    │  receive individual streams │
+                    └─────────────────────────────┘
+```
+
+---
+
+## Core Components
+
+### 1. WebSocket Signaling
+Handles connection setup, SDP exchange, and room events.
+- [Full signaling protocol →](/media/signaling)
+
+### 2. WebRTC Engine
+Manages peer connections, tracks, and media routing.
+- [WebRTC details →](/media/webrtc)
+
+### 3. Recording Service
+Server-side recording that captures all participants.
+- [Recording architecture →](/media/recording)
+
+---
+
+## Quick Stats
+
+| Metric | Value |
+|--------|-------|
+| Language | Rust |
+| Framework | Axum |
+| Protocol | WebRTC (ICE, DTLS-SRTP) |
+| Codecs | VP8, VP9, Opus |
+| Max Participants | ~50 per room |
+| Latency | 50-150ms typical |
+
+---
+
+## Data Flow
+
+```
+Browser A                 Surf-Media                 Browser B
+    │                         │                          │
+    │──── Video/Audio ───────►│                          │
+    │     (RTP packets)       │                          │
+    │                         │──── Forward ────────────►│
+    │                         │     (same RTP packets)   │
+    │                         │                          │
+    │◄─────────────────────────────── Video/Audio ───────│
+    │                         │                          │
+```
+
+**Key insight:** The server doesn't decode or re-encode. It just routes packets. This is why it's so fast.
+
+---
+
+## External Dependencies
+
+| Service | Purpose |
+|---------|---------|
+| **Redis (Valkey)** | Room state, session cache |
+| **Cloudflare R2** | Recording storage |
+| **Surf-AI** | Real-time transcription |
+| **Surf-API** | Authentication, call metadata |
+
+---
+
+## HTTP Endpoints
+
+### Public (No Auth)
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /health` | Health check |
+| `GET /ready` | Readiness probe |
+
+### Protected (Session Auth)
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /ws` | WebSocket signaling |
+| `GET /api/stats` | Server statistics |
+| `POST /api/recording/:room_id/start` | Start recording |
+| `POST /api/recording/:room_id/stop` | Stop recording |
+
+### Internal (API Key)
+
+| Endpoint | Description |
+|----------|-------------|
+| `GET /internal/rooms/:id/participants` | List participants |
+| `POST /internal/recording/:id/start` | Start recording (from API) |
+
+---
+
+## Environment Variables
+
+```bash
+# Server
+HOST=0.0.0.0
+PORT=9091
+
+# Dependencies
+REDIS_HOST=localhost
+REDIS_PORT=6379
+BACKEND_URL=http://localhost:1284
+AI_SERVICE_URL=http://localhost:3001
+
+# Storage (R2)
+R2_ACCOUNT_ID=...
+R2_ACCESS_KEY_ID=...
+R2_SECRET_ACCESS_KEY=...
+R2_BUCKET_NAME=surf-recordings
+
+# Auth
+INTERNAL_API_KEY=your-secret-key
+
+# Logging
+RUST_LOG=surf_media=info
+```
+
+---
+
+## Running Locally
+
+```bash
+cd Surf-Media
+cargo run
+
+# Server starts on :9091
+# Metrics on :9092
+```
+
+---
+
+## Next Steps
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+  <a href="/media/signaling" class="block p-4 border rounded-lg hover:border-blue-500 transition-colors">
+    <h3 class="font-bold text-blue-400">Signaling Protocol</h3>
+    <p class="text-sm text-zinc-400">WebSocket message format</p>
+  </a>
+  <a href="/media/webrtc" class="block p-4 border rounded-lg hover:border-green-500 transition-colors">
+    <h3 class="font-bold text-green-400">WebRTC Deep Dive</h3>
+    <p class="text-sm text-zinc-400">Connection flow & tracks</p>
+  </a>
+  <a href="/media/recording" class="block p-4 border rounded-lg hover:border-red-500 transition-colors">
+    <h3 class="font-bold text-red-400">Recording</h3>
+    <p class="text-sm text-zinc-400">Server-side capture</p>
+  </a>
+</div>

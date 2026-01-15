@@ -1,0 +1,254 @@
+---
+title: Surf Documentation
+description: Complete documentation for Surf - A production-grade video conferencing platform
+order: 1
+---
+
+# Surf Documentation
+
+Welcome to the Surf documentation. Surf is a production-grade video conferencing platform built with modern technologies, featuring real-time communication, AI-powered transcription, and enterprise-level features.
+
+## Architecture Overview
+
+Surf is built as a **microservices architecture** with three main components:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              CLIENT (Browser)                                │
+│                           Next.js 16 + React 19                             │
+└───────────────────────────────────┬─────────────────────────────────────────┘
+                                    │
+                    ┌───────────────┴───────────────┐
+                    │                               │
+                    ▼                               ▼
+┌───────────────────────────────┐   ┌─────────────────────────────────────────┐
+│      Surf-Service (API)       │   │           Surf-Media (SFU)              │
+│         Hono + Bun            │   │         Rust + Axum + WebRTC            │
+│        Port: 1284             │   │           Port: 9091                    │
+│                               │   │                                         │
+│  • REST API                   │   │  • WebSocket Signaling                  │
+│  • Authentication             │   │  • WebRTC Media Transport               │
+│  • Business Logic             │   │  • Server-side Recording                │
+│  • Database Operations        │   │  • Real-time Transcription              │
+└───────────────┬───────────────┘   └────────────────┬────────────────────────┘
+                │                                    │
+                ▼                                    ▼
+┌───────────────────────────────┐   ┌─────────────────────────────────────────┐
+│        PostgreSQL             │   │              Redis                       │
+│        (Database)             │   │            (Cache/State)                 │
+└───────────────────────────────┘   └─────────────────────────────────────────┘
+                                                     │
+                                                     ▼
+                                    ┌─────────────────────────────────────────┐
+                                    │          Cloudflare R2                   │
+                                    │    (Recording/Profile Storage)           │
+                                    └─────────────────────────────────────────┘
+```
+
+## Core Components
+
+### 1. Surf-Service (Node.js API)
+
+The main backend API built with **Hono** running on **Bun**. Handles:
+
+- **Authentication** - Better Auth with email/password and Google OAuth
+- **Call Management** - Create, join, manage video calls
+- **Recording** - Initiate and manage call recordings
+- **Contacts** - Contact management and invitations
+- **Scheduling** - Schedule future meetings with invitations
+- **Chat** - In-call messaging
+- **Polls** - Real-time polling during calls
+- **Notes** - Manual and AI-generated meeting notes
+- **Analytics** - Meeting statistics and insights
+
+**Key Technologies:**
+- Hono (HTTP framework)
+- Drizzle ORM (Database)
+- Better Auth (Authentication)
+- Zod (Validation)
+- Resend (Email)
+
+### 2. Surf-Media (Rust WebRTC SFU)
+
+A production-grade **Selective Forwarding Unit (SFU)** built in Rust. Handles:
+
+- **WebRTC Signaling** - WebSocket-based signaling protocol
+- **Media Routing** - Efficient SFU media forwarding (no mixing)
+- **Server-side Recording** - Direct capture of all participant streams
+- **AI Transcription** - Real-time audio processing for transcription
+- **Participant State** - Track management, mute states, presence
+
+**Key Technologies:**
+- Axum (HTTP/WebSocket server)
+- webrtc-rs (WebRTC implementation)
+- Tokio (Async runtime)
+- AWS SDK (R2 storage)
+
+### 3. Shared Packages
+
+Monorepo packages shared across applications:
+
+| Package | Description |
+|---------|-------------|
+| `@surf/db` | Database schemas and Drizzle ORM configuration |
+| `@surf/auth` | Better Auth configuration and helpers |
+| `@surf/ui` | Shared React UI components |
+| `@surf/utils` | Shared utility functions |
+| `@surf/eslint-config` | ESLint configuration |
+| `@surf/typescript-config` | TypeScript configuration |
+
+## API Base URLs
+
+| Environment | API URL | Media URL |
+|-------------|---------|-----------|
+| Development | `http://localhost:1284` | `http://localhost:9091` |
+| Production | `https://api.meet.surf` | `https://media.meet.surf` |
+
+## Authentication
+
+All API endpoints (except public ones) require authentication via session cookies. The authentication flow:
+
+1. User logs in via `/api/auth/sign-in/*`
+2. Server sets HTTP-only session cookie
+3. Subsequent requests include cookie automatically
+4. Protected endpoints validate session via middleware
+
+## Quick Links
+
+### API Reference
+
+- [Authentication](/api/auth) - User authentication and profile management
+- [Calls](/api/calls) - Call creation, management, and participation
+- [Rooms](/api/room) - Room creation
+- [Media Proxy](/api/media) - Media server integration
+- [Recording](/api/recording) - Recording management and playback
+- [Chat](/api/chat) - In-call messaging
+- [Polls](/api/polls) - Real-time polling
+- [Reactions](/api/reactions) - In-call reactions and hand raising
+- [Schedule](/api/schedule) - Meeting scheduling
+- [Calendar](/api/calendar) - Calendar integration (Google/Outlook)
+- [Contacts](/api/contacts) - Contact management
+- [Notifications](/api/notifications) - User notifications
+- [Settings](/api/settings) - User preferences
+- [Analytics](/api/analytics) - Meeting statistics
+- [Notes](/api/notes) - Meeting notes (manual and AI)
+- [Email](/api/email) - Email notifications
+- [Feedback](/api/feedback) - Bug reports and feature requests
+
+### Surf-Media
+
+- [Architecture Overview](/media/overview) - How the media server works
+- [WebSocket Protocol](/media/websocket) - Signaling message types
+
+### Admin
+
+- [Cache Management](/admin/cache) - Admin cache operations
+
+### Packages
+
+- [Package Overview](/packages/overview) - How shared packages work
+
+## Response Format
+
+All API responses follow a consistent format:
+
+**Success Response:**
+```json
+{
+  "data": { ... },
+  "message": "Optional success message"
+}
+```
+
+**Error Response:**
+```json
+{
+  "error": "Error description",
+  "message": "Human-readable message"
+}
+```
+
+## HTTP Status Codes
+
+| Code | Meaning |
+|------|---------|
+| `200` | Success |
+| `201` | Created |
+| `400` | Bad Request - Invalid input |
+| `401` | Unauthorized - Not authenticated |
+| `403` | Forbidden - Not authorized |
+| `404` | Not Found |
+| `409` | Conflict - Resource already exists |
+| `500` | Internal Server Error |
+
+## Rate Limiting
+
+API requests are rate limited to prevent abuse:
+
+- **Authenticated users**: 100 requests/minute
+- **Unauthenticated**: 20 requests/minute
+- **WebSocket connections**: 5 connections/user
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 20+
+- Bun 1.1+
+- PostgreSQL 15+
+- Redis 7+
+- Rust 1.75+ (for Surf-Media)
+
+### Development Setup
+
+```bash
+# Clone the repository
+git clone https://github.com/your-org/surf-meet.git
+cd surf-meet
+
+# Install dependencies
+bun install
+
+# Start development infrastructure (PostgreSQL, Redis)
+bun run dev:infra
+
+# Run database migrations
+bun run db:migrate
+
+# Start development servers
+bun run dev          # Starts web + api
+bun run dev:docs     # Starts docs (this site)
+```
+
+### Environment Variables
+
+Create a `.env` file in the root directory:
+
+```bash
+# Database
+DATABASE_URL="postgresql://user:pass@localhost:5432/surf"
+
+# Redis
+REDIS_URL="redis://localhost:6379"
+
+# Authentication
+BETTER_AUTH_SECRET="your-secret-key"
+GOOGLE_CLIENT_ID="your-google-client-id"
+GOOGLE_CLIENT_SECRET="your-google-client-secret"
+
+# R2 Storage
+R2_ENDPOINT="https://xxx.r2.cloudflarestorage.com"
+R2_ACCESS_KEY_ID="your-access-key"
+R2_SECRET_ACCESS_KEY="your-secret-key"
+R2_BUCKET="surf-recordings"
+
+# Email (Resend)
+RESEND_API_KEY="re_xxxxx"
+
+# Media Server
+MEDIA_SERVER_URL="http://localhost:9091"
+INTERNAL_API_KEY="your-internal-api-key"
+```
+
+
+

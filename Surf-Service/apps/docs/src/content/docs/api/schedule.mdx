@@ -1,0 +1,177 @@
+---
+title: Schedule API
+description: API endpoints for scheduling meetings
+order: 7
+---
+
+# Schedule API
+
+The Schedule API handles meeting scheduling with email invitations and recurrence support.
+
+## Base URL
+
+```
+/api/schedule
+```
+
+---
+
+## Create Scheduled Meeting
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/create</code>
+  </div>
+</div>
+
+Schedule a new meeting.
+
+**Request Body:**
+
+```json
+{
+  "title": "Weekly Standup",
+  "description": "Team sync meeting",
+  "scheduledAt": "2024-01-15T10:00:00Z",
+  "duration": 30,
+  "inviteeEmail": "colleague@example.com",
+  "timezone": "America/New_York",
+  "recurrencePattern": "weekly",
+  "recurrenceEndDate": "2024-06-15T10:00:00Z"
+}
+```
+
+**Fields:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| title | string | Yes | Meeting title (max 100) |
+| description | string | No | Description (max 500) |
+| scheduledAt | ISO date | Yes | Meeting start time |
+| duration | number | No | Duration in minutes (5-480, default 30) |
+| inviteeEmail | string | Yes | Email of invitee |
+| timezone | string | No | Timezone for display |
+| recurrencePattern | enum | No | `none`, `daily`, `weekly`, `biweekly`, `monthly` |
+| recurrenceEndDate | ISO date | No | End date for recurring meetings |
+
+**Response:**
+
+```json
+{
+  "id": "sched_abc123",
+  "title": "Weekly Standup",
+  "scheduledAt": "2024-01-15T10:00:00Z",
+  "duration": 30,
+  "callId": "call_xyz",
+  "inviteeEmail": "colleague@example.com",
+  "status": "pending"
+}
+```
+
+---
+
+## Get Scheduled Meetings
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Get all scheduled meetings for the current user.
+
+**Query Parameters:**
+
+| Param | Values | Description |
+|-------|--------|-------------|
+| filter | `upcoming`, `past`, `all` | Filter meetings |
+
+**Response:**
+
+```json
+{
+  "meetings": [
+    {
+      "id": "sched_abc123",
+      "title": "Weekly Standup",
+      "scheduledAt": "2024-01-15T10:00:00Z",
+      "duration": 30,
+      "callId": "call_xyz",
+      "invitee": {
+        "email": "colleague@example.com",
+        "name": "Jane Doe"
+      },
+      "status": "confirmed"
+    }
+  ]
+}
+```
+
+---
+
+## Get Meeting
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:id</code>
+  </div>
+</div>
+
+Get a specific scheduled meeting.
+
+---
+
+## Update Meeting
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/:id</code>
+  </div>
+</div>
+
+Update a scheduled meeting.
+
+**Request Body:**
+
+```json
+{
+  "title": "Updated Title",
+  "description": "New description",
+  "scheduledAt": "2024-01-16T10:00:00Z",
+  "duration": 45
+}
+```
+
+---
+
+## Delete Meeting
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:id</code>
+  </div>
+</div>
+
+Delete a scheduled meeting.
+
+---
+
+## Resend Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/resend</code>
+  </div>
+</div>
+
+Resend the meeting invitation email.
+
+
+
+

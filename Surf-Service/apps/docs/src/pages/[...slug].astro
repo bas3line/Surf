@@ -1,0 +1,44 @@
+---
+import { getCollection, render } from "astro:content";
+import Container from "@/components/Container.astro";
+import Layout from "@/layouts/Layout.astro";
+import Sidebar from "@/components/Sidebar.astro";
+import Prose from "@/components/Prose.astro";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  return docs.map((doc) => ({
+    params: { slug: doc.id },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+const { Content } = await render(doc);
+---
+
+<Layout title={doc.data.title} description={doc.data.description}>
+  <div class="border-t border-dashed">
+    <div class="sm:w-[calc(100%-100px)] sm:border-x mx-auto sm:border-dashed bg-background">
+      <div class="flex">
+        <Sidebar />
+        <div class="flex-1 lg:ml-64">
+          <Container>
+            <div class="py-12 sm:py-16 lg:py-20">
+              <header class="mb-8">
+                <h1 class="font-medium font-serif text-2xl sm:text-3xl md:text-4xl leading-[1.1] mb-2">
+                  {doc.data.title}
+                </h1>
+                <p class="text-muted-foreground">{doc.data.description}</p>
+              </header>
+              <Prose>
+                <Content />
+              </Prose>
+            </div>
+          </Container>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+

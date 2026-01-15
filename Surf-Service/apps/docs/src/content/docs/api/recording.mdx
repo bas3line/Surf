@@ -1,0 +1,691 @@
+---
+title: Recording API
+description: How recordings flow from Surf-Media to R2 storage and back to users
+order: 5
+---
+
+# Recording API
+
+The Recording API orchestrates video recording across multiple services. Understanding this flow is key to understanding how Surf handles recordings.
+
+---
+
+## Architecture: How Recording Works
+
+```
+┌─────────────┐    Start     ┌─────────────┐    NATS     ┌─────────────┐
+│   Frontend  │ ──────────▶  │  Surf-API   │ ─────────▶  │ Surf-Media  │
+└─────────────┘              └─────────────┘             └──────┬──────┘
+                                    │                          │
+                                    │                    Recording...
+                                    ▼                          │
+                             ┌─────────────┐                   │
+                             │ PostgreSQL  │                   │
+                             │ (metadata)  │                   │
+                             └─────────────┘                   │
+                                    ▲                          │
+                                    │                          ▼
+                             ┌─────────────┐    Upload    ┌─────────────┐
+                             │  Surf-API   │ ◀─────────── │  R2 / S3    │
+                             └─────────────┘              └─────────────┘
+```
+
+**The flow:**
+
+1. **Host clicks "Record"** → Frontend calls `POST /recording/start/:callId`
+2. **API creates DB record** → Recording entry with `status: 'recording'`
+3. **NATS event published** → `recording.start` reaches Surf-Media
+4. **Surf-Media captures streams** → All participant video/audio captured
+5. **WebM file written** → Opus audio + VP9/VP8 video
+6. **Host clicks "Stop"** → Frontend calls `POST /recording/stop/:callId`
+7. **Surf-Media finalizes** → File closed, ready for upload
+8. **Upload to R2** → Presigned URL or direct upload
+9. **API updates record** → `status: 'completed'`, URL stored
+10. **Users can download** → Presigned download URLs generated on demand
+
+---
+
+## Why This Architecture?
+
+**Why doesn't the frontend upload directly?**
+
+The recording is created server-side by Surf-Media (Rust). The browser doesn't have access to other participants' streams - only the SFU does. Client-side recording only captures your own stream.
+
+**Why R2/S3?**
+
+- **Cost**: R2 has no egress fees (big deal for video)
+- **CDN**: Cloudflare's network for fast downloads
+- **Durability**: 99.999999999% durability
+- **Presigned URLs**: No need to proxy through API
+
+**Why presigned URLs instead of proxying?**
+
+A 1-hour recording at 1080p could be 500MB+. Proxying through the API would:
+- Add latency
+- Consume API server memory
+- Limit concurrent downloads
+
+With presigned URLs, users download directly from R2.
+
+---
+
+## Start Recording
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/start/:callId</code>
+  </div>
+</div>
+
+**What it does:** Initiates recording for a call.
+
+**Who can call it:** Only the call creator (host).
+
+**Response:**
+
+```json
+{
+  "id": "rec_abc123",
+  "callId": "call_xyz",
+  "status": "recording",
+  "startedAt": "2024-01-01T00:00:00Z"
+}
+```
+
+**What happens internally:**
+
+```typescript
+// 1. Verify user is call creator
+const call = await db.query.calls.findFirst({
+  where: eq(calls.id, callId)
+});
+if (call.creatorId !== user.id) {
+  throw new ForbiddenError('Only host can record');
+}
+
+// 2. Check for existing active recording
+const existing = await db.query.recordings.findFirst({
+  where: and(
+    eq(recordings.callId, callId),
+    eq(recordings.status, 'recording')
+  )
+});
+if (existing) {
+  throw new ConflictError('Recording already in progress');
+}
+
+// 3. Create recording record
+const recording = await db.insert(schema.recordings).values({
+  id: generateId('rec'),
+  callId,
+  creatorId: user.id,
+  status: 'recording',
+  startedAt: new Date(),
+});
+
+// 4. Signal Surf-Media to start capturing
+await nats.publish('recording.start', {
+  callId,
+  recordingId: recording.id,
+  timestamp: Date.now(),
+});
+// Surf-Media receives this and begins capturing all streams
+
+// 5. Notify all participants via WebSocket
+// (Surf-Media broadcasts: { type: "recording_started" })
+
+return recording;
+```
+
+**Frontend shows recording indicator:**
+
+```typescript
+// When receiving recording_started from Surf-Media WebSocket
+ws.onmessage = (event) => {
+  const msg = JSON.parse(event.data);
+  if (msg.type === 'recording_started') {
+    setIsRecording(true);
+    showNotification('Recording has started');
+  }
+};
+```
+
+---
+
+## Stop Recording
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/stop/:callId</code>
+  </div>
+</div>
+
+**What it does:** Stops the active recording and triggers upload.
+
+**What happens:**
+
+```typescript
+// 1. Find active recording
+const recording = await db.query.recordings.findFirst({
+  where: and(
+    eq(recordings.callId, callId),
+    eq(recordings.status, 'recording')
+  )
+});
+
+// 2. Update status to processing
+await db.update(schema.recordings)
+  .set({ status: 'processing', stoppedAt: new Date() })
+  .where(eq(recordings.id, recording.id));
+
+// 3. Signal Surf-Media to stop and upload
+await nats.publish('recording.stop', {
+  callId,
+  recordingId: recording.id,
+});
+// Surf-Media receives this, finalizes the WebM file, and uploads to R2
+
+// 4. Notify participants
+// (Surf-Media broadcasts: { type: "recording_stopped" })
+```
+
+**After Surf-Media uploads:**
+
+Surf-Media calls back to the API with the upload details:
+
+```typescript
+// Internal callback from Surf-Media
+await api.patch(`/recording/${recordingId}`, {
+  status: 'completed',
+  storageUrl: 'recordings/rec_abc123/recording.webm',
+  fileSize: 52428800, // 50MB
+  duration: 3600,     // 1 hour in seconds
+}, {
+  headers: { 'X-Internal-Key': INTERNAL_API_KEY }
+});
+```
+
+---
+
+## Get Recording Status
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/status/:callId</code>
+  </div>
+</div>
+
+**What it does:** Check if a call is currently being recorded.
+
+**Why it exists:** Frontend polls this to show the recording indicator to users who join mid-call.
+
+**Response:**
+
+```json
+{
+  "isRecording": true,
+  "recordingId": "rec_abc123",
+  "startedAt": "2024-01-01T00:00:00Z",
+  "duration": 300
+}
+```
+
+---
+
+## Get Upload URL
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/upload-url/:id</code>
+  </div>
+</div>
+
+**What it does:** Generate a presigned URL for uploading to R2.
+
+**Who uses it:** Surf-Media calls this to get an upload URL.
+
+**Query Parameters:**
+
+| Param | Default | Description |
+|-------|---------|-------------|
+| `contentType` | `video/webm` | MIME type of the file |
+
+**Response:**
+
+```json
+{
+  "uploadUrl": "https://your-bucket.r2.cloudflarestorage.com/...",
+  "key": "recordings/rec_abc123/recording.webm",
+  "expiresIn": 3600
+}
+```
+
+**How it's generated:**
+
+```typescript
+import { PutObjectCommand, getSignedUrl } from '@aws-sdk/client-s3';
+
+const key = `recordings/${recordingId}/recording.${ext}`;
+
+const command = new PutObjectCommand({
+  Bucket: config.storage.r2.bucket,
+  Key: key,
+  ContentType: contentType,
+});
+
+const uploadUrl = await getSignedUrl(s3Client, command, {
+  expiresIn: 3600, // 1 hour
+});
+
+return { uploadUrl, key, expiresIn: 3600 };
+```
+
+---
+
+## Confirm Upload
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/confirm-upload/:id</code>
+  </div>
+</div>
+
+**What it does:** Marks the recording as successfully uploaded.
+
+**Request Body:**
+
+```json
+{
+  "key": "recordings/rec_abc123/recording.webm",
+  "fileSize": 52428800,
+  "duration": 3600
+}
+```
+
+**What happens:**
+
+```typescript
+// 1. Verify the file exists in R2
+const headResponse = await s3Client.send(new HeadObjectCommand({
+  Bucket: config.storage.r2.bucket,
+  Key: body.key,
+}));
+
+if (!headResponse) {
+  throw new BadRequestError('File not found in storage');
+}
+
+// 2. Update recording record
+await db.update(schema.recordings)
+  .set({
+    status: 'completed',
+    storageUrl: body.key,
+    fileSize: body.fileSize,
+    duration: body.duration,
+    completedAt: new Date(),
+  })
+  .where(eq(recordings.id, recordingId));
+
+// 3. Trigger post-processing jobs
+await jobs.enqueue({
+  type: 'GENERATE_THUMBNAIL',
+  payload: { recordingId, key: body.key },
+});
+
+// 4. Publish event for notifications
+await nats.publish('recording.completed', {
+  recordingId,
+  callId: recording.callId,
+  creatorId: recording.creatorId,
+});
+```
+
+---
+
+## Upload Recording (Direct)
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/upload/:id</code>
+  </div>
+</div>
+
+**What it does:** Upload a recording file directly through the API (fallback method).
+
+**When to use:** When presigned URLs aren't working or for smaller files.
+
+**Request:** `multipart/form-data`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `file` | File | The video file |
+| `duration` | number | Duration in seconds |
+
+**Constraints:**
+
+| Constraint | Value |
+|------------|-------|
+| Max file size | 500MB |
+| Allowed MIME types | `video/webm`, `video/mp4`, `video/x-matroska`, `video/quicktime` |
+
+**What happens:**
+
+```typescript
+// 1. Parse multipart form
+const formData = await c.req.formData();
+const file = formData.get('file') as File;
+const duration = Number(formData.get('duration'));
+
+// 2. Validate file
+if (file.size > 500 * 1024 * 1024) {
+  throw new PayloadTooLargeError('File too large (max 500MB)');
+}
+
+const allowedTypes = ['video/webm', 'video/mp4', 'video/x-matroska', 'video/quicktime'];
+if (!allowedTypes.includes(file.type)) {
+  throw new BadRequestError('Invalid file type');
+}
+
+// 3. Upload to R2
+const key = `recordings/${recordingId}/recording.${getExtension(file.type)}`;
+await s3Client.send(new PutObjectCommand({
+  Bucket: config.storage.r2.bucket,
+  Key: key,
+  Body: Buffer.from(await file.arrayBuffer()),
+  ContentType: file.type,
+}));
+
+// 4. Update recording
+await db.update(schema.recordings)
+  .set({
+    status: 'completed',
+    storageUrl: key,
+    fileSize: file.size,
+    duration,
+  })
+  .where(eq(recordings.id, recordingId));
+```
+
+---
+
+## Get Download URL
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/download/:id</code>
+  </div>
+</div>
+
+**What it does:** Generate a presigned URL for downloading.
+
+**Why presigned:** Direct download from R2 CDN, no API bandwidth consumed.
+
+**Response:**
+
+```json
+{
+  "downloadUrl": "https://your-bucket.r2.cloudflarestorage.com/...",
+  "fileName": "Team-Standup-2024-01-01.webm",
+  "expiresIn": 3600
+}
+```
+
+**Access control:**
+
+```typescript
+// Only participants can download
+const participant = await db.query.callParticipants.findFirst({
+  where: and(
+    eq(callParticipants.callId, recording.callId),
+    eq(callParticipants.userId, user.id)
+  )
+});
+
+if (!participant && recording.creatorId !== user.id) {
+  throw new ForbiddenError('You do not have access to this recording');
+}
+
+// Generate presigned URL
+const command = new GetObjectCommand({
+  Bucket: config.storage.r2.bucket,
+  Key: recording.storageUrl,
+  ResponseContentDisposition: `attachment; filename="${recording.fileName}"`,
+});
+
+const downloadUrl = await getSignedUrl(s3Client, command, {
+  expiresIn: 3600,
+});
+```
+
+---
+
+## Stream Recording
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/stream/:id</code>
+  </div>
+</div>
+
+**What it does:** Stream the recording for in-browser playback.
+
+**Why streaming:** Allows seeking without downloading the entire file (range requests).
+
+**How it works:**
+
+```typescript
+// Proxy range requests to R2
+const range = c.req.header('Range');
+
+const response = await s3Client.send(new GetObjectCommand({
+  Bucket: config.storage.r2.bucket,
+  Key: recording.storageUrl,
+  Range: range, // Forward range header
+}));
+
+return new Response(response.Body, {
+  status: range ? 206 : 200,
+  headers: {
+    'Content-Type': 'video/webm',
+    'Content-Length': response.ContentLength?.toString() || '',
+    'Accept-Ranges': 'bytes',
+    'Content-Range': response.ContentRange || '',
+  },
+});
+```
+
+---
+
+## Get My Recordings
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/my</code>
+  </div>
+</div>
+
+**What it does:** Get all recordings where you were the host.
+
+**Response:**
+
+```json
+{
+  "recordings": [
+    {
+      "id": "rec_abc123",
+      "callId": "call_xyz",
+      "callName": "Team Standup",
+      "status": "completed",
+      "duration": 3600,
+      "fileSize": 52428800,
+      "thumbnailUrl": "https://...",
+      "createdAt": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Get Call Recordings
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId</code>
+  </div>
+</div>
+
+**What it does:** Get all recordings for a specific call.
+
+**Why multiple recordings:** A call might have multiple recording sessions if the host started/stopped multiple times.
+
+---
+
+## Upload Thumbnail
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/thumbnail/:id</code>
+  </div>
+</div>
+
+**What it does:** Upload a thumbnail image for the recording.
+
+**Who uses it:** Background job that extracts first frame from video.
+
+**Request:** `multipart/form-data`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `thumbnail` | File | Image file (PNG, JPEG, WebP) |
+
+**Constraints:**
+
+- Max size: 2MB
+- Allowed types: `image/png`, `image/jpeg`, `image/webp`
+
+---
+
+## Delete Recording
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:id</code>
+  </div>
+</div>
+
+**What it does:** Permanently delete a recording.
+
+**What happens:**
+
+```typescript
+// 1. Delete from R2
+await s3Client.send(new DeleteObjectCommand({
+  Bucket: config.storage.r2.bucket,
+  Key: recording.storageUrl,
+}));
+
+// Also delete thumbnail if exists
+if (recording.thumbnailUrl) {
+  await s3Client.send(new DeleteObjectCommand({
+    Bucket: config.storage.r2.bucket,
+    Key: recording.thumbnailUrl,
+  }));
+}
+
+// 2. Delete database record
+await db.delete(schema.recordings)
+  .where(eq(recordings.id, recordingId));
+
+// 3. Publish event
+await nats.publish('recording.deleted', { recordingId });
+```
+
+---
+
+## Cleanup (Admin)
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/cleanup</code>
+    <span class="ml-2 text-xs px-2 py-0.5 bg-red-900/50 text-red-400 rounded">Admin Only</span>
+  </div>
+</div>
+
+**What it does:** Clean up orphaned or expired recordings.
+
+**Headers:**
+
+```
+X-Admin-API-Key: your-admin-key
+```
+
+**What it cleans:**
+
+1. **Stuck recordings**: `status: 'recording'` for more than 24 hours (call probably crashed)
+2. **Incomplete uploads**: `status: 'processing'` for more than 6 hours
+3. **Expired recordings**: Based on retention policy (e.g., 90 days)
+
+```typescript
+// Find stuck recordings
+const stuck = await db.query.recordings.findMany({
+  where: and(
+    eq(recordings.status, 'recording'),
+    lt(recordings.startedAt, new Date(Date.now() - 24 * 60 * 60 * 1000))
+  )
+});
+
+for (const recording of stuck) {
+  // Mark as failed
+  await db.update(schema.recordings)
+    .set({ status: 'failed', error: 'Recording timed out' })
+    .where(eq(recordings.id, recording.id));
+}
+```
+
+---
+
+## Recording Formats
+
+| Format | Codec | Use Case |
+|--------|-------|----------|
+| WebM | VP9 + Opus | Default, best browser support |
+| WebM | VP8 + Opus | Fallback for older browsers |
+| MP4 | H.264 + AAC | iOS compatibility (transcoded) |
+
+**Why WebM by default:**
+
+- Native browser recording format (MediaRecorder API)
+- No transcoding needed
+- Good quality at lower bitrates
+- Open format, no licensing fees
+
+---
+
+## Error States
+
+| Status | Meaning | Recovery |
+|--------|---------|----------|
+| `recording` | Currently recording | Wait or call stop |
+| `processing` | Upload in progress | Wait for completion |
+| `completed` | Ready for download | N/A |
+| `failed` | Something went wrong | Check `error` field |
+
+**Common failure reasons:**
+
+- `"Recording timed out"` - Call ended without stopping recording
+- `"Upload failed"` - R2 upload error
+- `"File too large"` - Exceeded storage limits

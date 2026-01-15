@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" style="background:#0a0a0a">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#888"/>
+    </marker>
+    <marker id="arr-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6"/>
+    </marker>
+    <marker id="arr-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22c55e"/>
+    </marker>
+    <marker id="arr-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#f97316"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="550" y="40" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="24" font-weight="bold">WebSocket Signaling Flow</text>
+  <text x="550" y="65" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="12">SDP Offer/Answer | ICE Candidates | Room Events</text>
+
+  <!-- Browser column -->
+  <rect x="80" y="95" width="180" height="40" rx="8" fill="#1a1a2e" stroke="#3b82f6" stroke-width="2"/>
+  <text x="170" y="120" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">Browser</text>
+  <line x1="170" y1="135" x2="170" y2="750" stroke="#3b82f6" stroke-width="2" stroke-dasharray="4,4"/>
+
+  <!-- Server column -->
+  <rect x="840" y="95" width="180" height="40" rx="8" fill="#1a1a2e" stroke="#22c55e" stroke-width="2"/>
+  <text x="930" y="120" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">Surf-Media</text>
+  <line x1="930" y1="135" x2="930" y2="750" stroke="#22c55e" stroke-width="2" stroke-dasharray="4,4"/>
+
+  <!-- Step 1: WebSocket Connect -->
+  <rect x="280" y="155" width="540" height="30" rx="4" fill="#1a2e1a" stroke="#22c55e" stroke-width="1"/>
+  <text x="550" y="175" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">1. WebSocket Connect</text>
+  <path d="M 170 185 L 930 185" stroke="#3b82f6" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="550" y="200" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">ws://media/ws?roomId=call_abc&displayName=Alice</text>
+
+  <!-- Step 2: room_info -->
+  <rect x="280" y="215" width="540" height="30" rx="4" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="550" y="235" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">2. room_info (current state)</text>
+  <path d="M 930 245 L 170 245" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="550" y="260" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">{ participants: [...] }</text>
+
+  <!-- Step 3: Create PeerConnection (local) -->
+  <rect x="60" y="280" width="220" height="45" rx="6" fill="#111" stroke="#666" stroke-width="1"/>
+  <text x="170" y="300" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="10">3. Create RTCPeerConnection</text>
+  <text x="170" y="315" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Add local tracks (camera, mic)</text>
+
+  <!-- Step 4: Send offer -->
+  <rect x="280" y="340" width="540" height="30" rx="4" fill="#1a1a2e" stroke="#3b82f6" stroke-width="1"/>
+  <text x="550" y="360" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">4. offer (SDP)</text>
+  <path d="M 170 370 L 930 370" stroke="#3b82f6" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="550" y="385" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">{ type: "offer", sdp: "v=0..." }</text>
+
+  <!-- Step 5: Server processes (local) -->
+  <rect x="820" y="400" width="220" height="45" rx="6" fill="#111" stroke="#666" stroke-width="1"/>
+  <text x="930" y="420" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="10">5. Create peer connection</text>
+  <text x="930" y="435" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Set remote desc, create answer</text>
+
+  <!-- Step 6: Send answer -->
+  <rect x="280" y="460" width="540" height="30" rx="4" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="550" y="480" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">6. answer (SDP)</text>
+  <path d="M 930 490 L 170 490" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="550" y="505" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">{ type: "answer", sdp: "v=0..." }</text>
+
+  <!-- Step 7: ICE exchange -->
+  <rect x="280" y="520" width="540" height="30" rx="4" fill="#1f1a0d" stroke="#f97316" stroke-width="1"/>
+  <text x="550" y="540" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">7-10. ICE Candidate Exchange</text>
+  <path d="M 170 555 L 930 555" stroke="#f97316" stroke-width="1.5" marker-end="url(#arr-orange)"/>
+  <path d="M 930 565 L 170 565" stroke="#f97316" stroke-width="1.5" marker-end="url(#arr-orange)"/>
+  <text x="550" y="580" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">ice_candidate ↔ server_ice_candidate</text>
+
+  <!-- Media flowing -->
+  <rect x="280" y="600" width="540" height="35" rx="4" fill="#0d1f1f" stroke="#06b6d4" stroke-width="2"/>
+  <text x="550" y="622" text-anchor="middle" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">MEDIA FLOWING (DTLS-SRTP)</text>
+
+  <!-- New participant joins -->
+  <rect x="280" y="650" width="540" height="30" rx="4" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="550" y="670" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">11. participant_joined (new user)</text>
+  <path d="M 930 680 L 170 680" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+
+  <!-- Renegotiation -->
+  <rect x="280" y="700" width="540" height="30" rx="4" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="550" y="720" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">12. renegotiate (new tracks available)</text>
+  <path d="M 930 730 L 170 730" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+  <path d="M 170 745 L 930 745" stroke="#3b82f6" stroke-width="1.5" marker-end="url(#arr-blue)"/>
+  <text x="550" y="760" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">→ renegotiate_answer</text>
+
+  <!-- Legend -->
+  <rect x="820" y="600" width="230" height="90" rx="8" fill="#111" stroke="#333" stroke-width="1"/>
+  <text x="840" y="625" fill="#fff" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">Message Types</text>
+  <line x1="840" y1="640" x2="870" y2="640" stroke="#3b82f6" stroke-width="2" marker-end="url(#arr-blue)"/>
+  <text x="880" y="645" fill="#888" font-family="ui-monospace, monospace" font-size="10">Client → Server</text>
+  <line x1="840" y1="660" x2="870" y2="660" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="880" y="665" fill="#888" font-family="ui-monospace, monospace" font-size="10">Server → Client</text>
+  <line x1="840" y1="680" x2="870" y2="680" stroke="#f97316" stroke-width="1.5"/>
+  <text x="880" y="685" fill="#888" font-family="ui-monospace, monospace" font-size="10">Bidirectional</text>
+</svg>

@@ -1,0 +1,29 @@
+{
+  "name": "@surf/di",
+  "version": "1.0.0",
+  "description": "Dependency Injection container for Shonen Service",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "type-check": "tsc --noEmit"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  },
+  "keywords": [
+    "di",
+    "dependency-injection",
+    "ioc",
+    "container"
+  ]
+}

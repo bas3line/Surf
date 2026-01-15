@@ -1,0 +1,448 @@
+---
+title: Notes API
+description: API endpoints for manual meeting notes and AI-generated summaries
+order: 10
+---
+
+# Notes API
+
+The Notes API provides two types of note management:
+1. **Manual Notes** (`/api/notes`) - User-created meeting notes
+2. **AI Notes** (`/api/ai-notes`) - AI-generated meeting summaries with structured data
+
+---
+
+# Manual Notes API
+
+## Base URL
+
+```
+/api/notes
+```
+
+---
+
+## Create Notes
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/create</code>
+  </div>
+</div>
+
+Create new notes for a call.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_abc123",
+  "title": "Team Standup Notes",
+  "content": "## Discussion Points\n- Item 1\n- Item 2"
+}
+```
+
+**Response:**
+
+```json
+{
+  "notes": {
+    "id": "notes_xyz",
+    "callId": "call_abc123",
+    "title": "Team Standup Notes",
+    "content": "## Discussion Points\n- Item 1\n- Item 2",
+    "createdBy": "user_abc",
+    "createdAt": "2024-01-15T10:00:00Z",
+    "updatedAt": "2024-01-15T10:00:00Z"
+  }
+}
+```
+
+---
+
+## Get Notes for Call
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId</code>
+  </div>
+</div>
+
+Get all notes associated with a specific call.
+
+**Response:**
+
+```json
+{
+  "notes": [
+    {
+      "id": "notes_xyz",
+      "callId": "call_abc123",
+      "title": "Team Standup Notes",
+      "content": "## Discussion Points...",
+      "createdBy": "user_abc",
+      "createdAt": "2024-01-15T10:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Get or Create Default Notes
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId/default</code>
+  </div>
+</div>
+
+Get the default notes for a call, creating them if they don't exist. Useful for auto-creating a notes document when joining a call.
+
+**Response:**
+
+```json
+{
+  "notes": {
+    "id": "notes_xyz",
+    "callId": "call_abc123",
+    "title": "Meeting Notes",
+    "content": "",
+    "createdBy": "user_abc",
+    "createdAt": "2024-01-15T10:00:00Z"
+  }
+}
+```
+
+---
+
+## Get Specific Notes
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:notesId</code>
+  </div>
+</div>
+
+Get a specific notes document by ID.
+
+---
+
+## Update Notes
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/:notesId</code>
+  </div>
+</div>
+
+Update existing notes.
+
+**Request Body:**
+
+```json
+{
+  "title": "Updated Title",
+  "content": "## Updated Content\n- New item"
+}
+```
+
+---
+
+## Delete Notes
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:notesId</code>
+  </div>
+</div>
+
+Delete notes. Only the creator can delete their notes.
+
+---
+
+# AI Notes API
+
+AI-generated meeting summaries with structured data including action items, decisions, key points, and sentiment analysis.
+
+## Base URL
+
+```
+/api/ai-notes
+```
+
+---
+
+## Create AI Note
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Create a new AI-generated note. Notes can be linked to a call, recording, or created standalone from a pasted transcript.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_abc123",
+  "recordingId": "rec_xyz",
+  "title": "Q4 Planning Meeting Summary",
+  "summary": "The team discussed Q4 priorities and allocated resources for the upcoming product launch.",
+  "keyPoints": [
+    "Product launch scheduled for November 15th",
+    "Marketing budget increased by 20%",
+    "New hire starting in engineering next week"
+  ],
+  "actionItems": [
+    {
+      "task": "Prepare launch materials",
+      "assignee": "Marketing Team",
+      "dueDate": "2024-11-01",
+      "priority": "high"
+    },
+    {
+      "task": "Complete API documentation",
+      "assignee": "John Doe",
+      "dueDate": "2024-10-20",
+      "priority": "medium"
+    }
+  ],
+  "decisions": [
+    "Approved Q4 budget allocation",
+    "Selected vendor for cloud infrastructure"
+  ],
+  "nextSteps": [
+    "Schedule follow-up meeting for next Tuesday",
+    "Share meeting notes with stakeholders"
+  ],
+  "topics": [
+    {
+      "name": "Budget Review",
+      "duration": 15,
+      "summary": "Reviewed and approved Q4 budget allocations"
+    },
+    {
+      "name": "Product Launch",
+      "duration": 25,
+      "summary": "Finalized launch timeline and responsibilities"
+    }
+  ],
+  "highlights": [
+    {
+      "type": "decision",
+      "title": "Budget Approved",
+      "description": "Q4 marketing budget increase approved by leadership",
+      "importance": "high"
+    },
+    {
+      "type": "action",
+      "title": "Launch Prep",
+      "description": "Marketing to prepare all launch materials by Nov 1",
+      "importance": "high"
+    }
+  ],
+  "sentiment": "positive",
+  "participants": ["Jane Smith", "John Doe", "Alice Johnson"],
+  "meetingDate": "2024-10-15T14:00:00Z"
+}
+```
+
+**Schema:**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `callId` | `string` | No | Associated call ID |
+| `recordingId` | `string` | No | Associated recording ID |
+| `title` | `string` | Yes | Note title |
+| `summary` | `string` | Yes | Meeting summary |
+| `keyPoints` | `string[]` | Yes | Key discussion points |
+| `actionItems` | `ActionItem[]` | Yes | Tasks to be done |
+| `decisions` | `string[]` | Yes | Decisions made |
+| `nextSteps` | `string[]` | Yes | Follow-up actions |
+| `topics` | `Topic[]` | No | Topics discussed with duration |
+| `highlights` | `Highlight[]` | No | Important moments |
+| `sentiment` | `enum` | Yes | `positive`, `neutral`, `negative` |
+| `participants` | `string[]` | No | Participant names |
+| `meetingDate` | `string` | No | ISO 8601 datetime |
+
+**ActionItem Schema:**
+
+```typescript
+{
+  task: string;
+  assignee?: string;
+  dueDate?: string;
+  priority: "high" | "medium" | "low";
+}
+```
+
+**Topic Schema:**
+
+```typescript
+{
+  name: string;
+  duration: number; // minutes
+  summary: string;
+}
+```
+
+**Highlight Schema:**
+
+```typescript
+{
+  type: "decision" | "announcement" | "action" | "insight" | "question";
+  title: string;
+  description: string;
+  importance: "high" | "medium" | "low";
+}
+```
+
+---
+
+## Get All AI Notes
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Get all AI-generated notes for the current user (owned and shared).
+
+---
+
+## Get Note by Call ID
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId</code>
+  </div>
+</div>
+
+Get the AI note for a specific call.
+
+---
+
+## Get Note by Recording ID
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/recording/:recordingId</code>
+  </div>
+</div>
+
+Get the AI note for a specific recording.
+
+---
+
+## Get Note by ID
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:noteId</code>
+  </div>
+</div>
+
+Get a specific AI note by its ID.
+
+---
+
+## Update AI Note
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/:noteId</code>
+  </div>
+</div>
+
+Update an AI note. All fields are optional.
+
+---
+
+## Delete AI Note
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:noteId</code>
+  </div>
+</div>
+
+Delete an AI note. Only the owner can delete.
+
+---
+
+## Share Note
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:noteId/share</code>
+  </div>
+</div>
+
+Share a note with another user.
+
+**Request Body:**
+
+```json
+{
+  "userId": "user_xyz"
+}
+```
+
+---
+
+## Unshare Note
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:noteId/share/:userId</code>
+  </div>
+</div>
+
+Remove sharing access from a user.
+
+---
+
+## Get Shared Users
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:noteId/shared-with</code>
+  </div>
+</div>
+
+Get list of users a note is shared with.
+
+**Response:**
+
+```json
+{
+  "sharedWith": [
+    {
+      "userId": "user_xyz",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "sharedAt": "2024-01-15T10:00:00Z"
+    }
+  ]
+}
+```

@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 850" style="background:#0a0a0a">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#888"/>
+    </marker>
+    <marker id="arr-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22c55e"/>
+    </marker>
+    <marker id="arr-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#ef4444"/>
+    </marker>
+    <linearGradient id="l1-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#a855f7;stop-opacity:0.4"/>
+      <stop offset="100%" style="stop-color:#7c3aed;stop-opacity:0.1"/>
+    </linearGradient>
+    <linearGradient id="l2-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ef4444;stop-opacity:0.4"/>
+      <stop offset="100%" style="stop-color:#dc2626;stop-opacity:0.1"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="700" y="45" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="28" font-weight="bold">Two-Tier Caching Architecture</text>
+  <text x="700" y="75" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="14">L1 In-Memory + L2 Redis | Stale-While-Revalidate | Distributed Locking</text>
+
+  <!-- Request Flow Section -->
+  <rect x="40" y="100" width="1320" height="280" rx="16" fill="#111" stroke="#333" stroke-width="2"/>
+  <text x="70" y="135" fill="#fff" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Request Flow: Cache Lookup Strategy</text>
+
+  <!-- Client -->
+  <rect x="70" y="170" width="100" height="70" rx="10" fill="#1a1a2e" stroke="#3b82f6" stroke-width="2" filter="url(#glow)"/>
+  <text x="120" y="200" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Client</text>
+  <text x="120" y="220" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Request</text>
+
+  <!-- Arrow to L1 -->
+  <path d="M 170 205 L 240 205" stroke="#888" stroke-width="2" marker-end="url(#arr)"/>
+  <text x="205" y="195" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="9">1. Check L1</text>
+
+  <!-- L1 Cache -->
+  <rect x="250" y="155" width="180" height="100" rx="12" fill="url(#l1-grad)" stroke="#a855f7" stroke-width="2" filter="url(#glow)"/>
+  <text x="340" y="185" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">L1 Memory Cache</text>
+  <text x="340" y="210" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="11">LRU Map</text>
+  <text x="340" y="230" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">~0.1ms</text>
+  <text x="340" y="248" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Per-instance, not shared</text>
+
+  <!-- L1 HIT path -->
+  <path d="M 340 155 L 340 120 L 120 120 L 120 170" stroke="#22c55e" stroke-width="2" marker-end="url(#arr-green)"/>
+  <text x="230" y="110" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">HIT: Return immediately</text>
+
+  <!-- Arrow to L2 -->
+  <path d="M 430 205 L 520 205" stroke="#ef4444" stroke-width="2" marker-end="url(#arr-red)"/>
+  <text x="475" y="195" text-anchor="middle" fill="#ef4444" font-family="ui-monospace, monospace" font-size="9">2. MISS</text>
+
+  <!-- L2 Cache -->
+  <rect x="530" y="155" width="180" height="100" rx="12" fill="url(#l2-grad)" stroke="#ef4444" stroke-width="2" filter="url(#glow)"/>
+  <text x="620" y="185" text-anchor="middle" fill="#ef4444" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">L2 Redis Cache</text>
+  <text x="620" y="210" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="11">Distributed</text>
+  <text x="620" y="230" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">~1-5ms</text>
+  <text x="620" y="248" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Shared across instances</text>
+
+  <!-- L2 HIT path -->
+  <path d="M 620 155 L 620 110 L 120 110" stroke="#22c55e" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="370" y="100" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10">HIT: Return + populate L1</text>
+
+  <!-- Arrow to DB -->
+  <path d="M 710 205 L 800 205" stroke="#ef4444" stroke-width="2" marker-end="url(#arr-red)"/>
+  <text x="755" y="195" text-anchor="middle" fill="#ef4444" font-family="ui-monospace, monospace" font-size="9">3. MISS</text>
+
+  <!-- PostgreSQL -->
+  <rect x="810" y="155" width="180" height="100" rx="12" fill="#1a1a2e" stroke="#06b6d4" stroke-width="2" filter="url(#glow)"/>
+  <text x="900" y="185" text-anchor="middle" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">PostgreSQL</text>
+  <text x="900" y="210" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="11">Source of Truth</text>
+  <text x="900" y="230" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">~10-50ms</text>
+  <text x="900" y="248" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Always consistent</text>
+
+  <!-- DB return path -->
+  <path d="M 900 155 L 900 95 L 120 95" stroke="#22c55e" stroke-width="2" stroke-dasharray="6,3"/>
+  <text x="510" y="85" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10">Return + populate L1 + L2</text>
+
+  <!-- Response Stats -->
+  <rect x="1040" y="155" width="290" height="100" rx="12" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="1185" y="180" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Typical Hit Rates</text>
+  <text x="1070" y="205" fill="#a855f7" font-family="ui-monospace, monospace" font-size="11">L1 Hit:</text>
+  <text x="1150" y="205" fill="#fff" font-family="ui-monospace, monospace" font-size="11">40-60%</text>
+  <text x="1210" y="205" fill="#666" font-family="ui-monospace, monospace" font-size="9">(hot data)</text>
+  <text x="1070" y="225" fill="#ef4444" font-family="ui-monospace, monospace" font-size="11">L2 Hit:</text>
+  <text x="1150" y="225" fill="#fff" font-family="ui-monospace, monospace" font-size="11">35-45%</text>
+  <text x="1210" y="225" fill="#666" font-family="ui-monospace, monospace" font-size="9">(warm data)</text>
+  <text x="1070" y="245" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="11">DB Hit:</text>
+  <text x="1150" y="245" fill="#fff" font-family="ui-monospace, monospace" font-size="11">5-15%</text>
+  <text x="1210" y="245" fill="#666" font-family="ui-monospace, monospace" font-size="9">(cold data)</text>
+
+  <!-- Latency comparison -->
+  <rect x="70" y="280" width="920" height="80" rx="8" fill="#111" stroke="#444" stroke-width="1"/>
+  <text x="100" y="305" fill="#fff" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">Latency Comparison (P95):</text>
+
+  <!-- L1 bar -->
+  <rect x="100" y="320" width="30" height="20" fill="#a855f7"/>
+  <text x="140" y="335" fill="#888" font-family="ui-monospace, monospace" font-size="10">L1: 0.1ms</text>
+
+  <!-- L2 bar -->
+  <rect x="250" y="320" width="100" height="20" fill="#ef4444"/>
+  <text x="360" y="335" fill="#888" font-family="ui-monospace, monospace" font-size="10">L2: 3ms</text>
+
+  <!-- DB bar -->
+  <rect x="450" y="320" width="400" height="20" fill="#06b6d4"/>
+  <text x="860" y="335" fill="#888" font-family="ui-monospace, monospace" font-size="10">DB: 35ms</text>
+
+  <!-- Cache Keys Section -->
+  <rect x="40" y="400" width="650" height="220" rx="16" fill="#111" stroke="#a855f7" stroke-width="2"/>
+  <text x="70" y="435" fill="#a855f7" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Cache Key Patterns</text>
+
+  <text x="70" y="470" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">User Data:</text>
+  <text x="70" y="490" fill="#666" font-family="ui-monospace, monospace" font-size="11">user:{id}:profile</text>
+  <text x="280" y="490" fill="#555" font-family="ui-monospace, monospace" font-size="10">TTL: 5 min</text>
+  <text x="380" y="490" fill="#444" font-family="ui-monospace, monospace" font-size="10">name, email, image</text>
+
+  <text x="70" y="510" fill="#666" font-family="ui-monospace, monospace" font-size="11">user:{id}:contacts</text>
+  <text x="280" y="510" fill="#555" font-family="ui-monospace, monospace" font-size="10">TTL: 10 min</text>
+  <text x="380" y="510" fill="#444" font-family="ui-monospace, monospace" font-size="10">contact list</text>
+
+  <text x="70" y="530" fill="#666" font-family="ui-monospace, monospace" font-size="11">user:{id}:settings</text>
+  <text x="280" y="530" fill="#555" font-family="ui-monospace, monospace" font-size="10">TTL: 30 min</text>
+  <text x="380" y="530" fill="#444" font-family="ui-monospace, monospace" font-size="10">preferences</text>
+
+  <text x="70" y="560" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Call Data:</text>
+  <text x="70" y="580" fill="#666" font-family="ui-monospace, monospace" font-size="11">call:{id}:state</text>
+  <text x="280" y="580" fill="#555" font-family="ui-monospace, monospace" font-size="10">TTL: 1 min</text>
+  <text x="380" y="580" fill="#444" font-family="ui-monospace, monospace" font-size="10">status, settings, lock</text>
+
+  <text x="70" y="600" fill="#666" font-family="ui-monospace, monospace" font-size="11">call:{id}:participants</text>
+  <text x="280" y="600" fill="#555" font-family="ui-monospace, monospace" font-size="10">TTL: 30 sec</text>
+  <text x="380" y="600" fill="#444" font-family="ui-monospace, monospace" font-size="10">current participants</text>
+
+  <!-- Invalidation Section -->
+  <rect x="710" y="400" width="650" height="220" rx="16" fill="#111" stroke="#ef4444" stroke-width="2"/>
+  <text x="740" y="435" fill="#ef4444" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Cache Invalidation</text>
+
+  <text x="740" y="470" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Write-Through Pattern:</text>
+  <text x="740" y="495" fill="#666" font-family="ui-monospace, monospace" font-size="11">1. Write to PostgreSQL</text>
+  <text x="740" y="515" fill="#666" font-family="ui-monospace, monospace" font-size="11">2. Delete from L2 Redis (invalidate)</text>
+  <text x="740" y="535" fill="#666" font-family="ui-monospace, monospace" font-size="11">3. L1 expires naturally (short TTL)</text>
+
+  <text x="740" y="565" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Pub/Sub Invalidation:</text>
+  <text x="740" y="590" fill="#666" font-family="ui-monospace, monospace" font-size="11">Redis PUBLISH cache:invalidate {key}</text>
+  <text x="740" y="610" fill="#666" font-family="ui-monospace, monospace" font-size="11">All API instances SUBSCRIBE and clear L1</text>
+
+  <!-- Decorators code example -->
+  <rect x="1000" y="455" width="340" height="150" rx="8" fill="#0d0d1a" stroke="#3b82f6" stroke-width="1"/>
+  <text x="1020" y="480" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">TypeScript Decorators:</text>
+  <text x="1020" y="505" fill="#f97316" font-family="ui-monospace, monospace" font-size="10">@Cacheable</text>
+  <text x="1100" y="505" fill="#666" font-family="ui-monospace, monospace" font-size="10">({ key: 'user:{0}', ttl: 300 })</text>
+  <text x="1020" y="525" fill="#888" font-family="ui-monospace, monospace" font-size="10">async getUser(id) { ... }</text>
+
+  <text x="1020" y="555" fill="#ef4444" font-family="ui-monospace, monospace" font-size="10">@CacheEvict</text>
+  <text x="1100" y="555" fill="#666" font-family="ui-monospace, monospace" font-size="10">({ key: 'user:{0}' })</text>
+  <text x="1020" y="575" fill="#888" font-family="ui-monospace, monospace" font-size="10">async updateUser(id, data) { ... }</text>
+
+  <!-- Rate Limiting Section -->
+  <rect x="40" y="640" width="440" height="180" rx="16" fill="#111" stroke="#eab308" stroke-width="2"/>
+  <text x="70" y="675" fill="#eab308" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Rate Limiting (Redis)</text>
+
+  <text x="70" y="710" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Sliding Window Algorithm:</text>
+  <text x="70" y="735" fill="#666" font-family="ui-monospace, monospace" font-size="11">ratelimit:{userId}:{endpoint}</text>
+
+  <rect x="70" y="755" width="380" height="50" rx="6" fill="#1a1a0d" stroke="#eab308" stroke-width="1"/>
+  <text x="90" y="775" fill="#eab308" font-family="ui-monospace, monospace" font-size="10">Authenticated:</text>
+  <text x="200" y="775" fill="#fff" font-family="ui-monospace, monospace" font-size="10">100 req/min</text>
+  <text x="90" y="795" fill="#eab308" font-family="ui-monospace, monospace" font-size="10">Anonymous:</text>
+  <text x="200" y="795" fill="#fff" font-family="ui-monospace, monospace" font-size="10">20 req/min</text>
+  <text x="300" y="785" fill="#666" font-family="ui-monospace, monospace" font-size="9">429 Too Many Requests</text>
+
+  <!-- Distributed Locking Section -->
+  <rect x="500" y="640" width="440" height="180" rx="16" fill="#111" stroke="#22c55e" stroke-width="2"/>
+  <text x="530" y="675" fill="#22c55e" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Distributed Locking</text>
+
+  <text x="530" y="710" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Redlock Pattern:</text>
+  <text x="530" y="735" fill="#666" font-family="ui-monospace, monospace" font-size="11">lock:{resource}:{id}</text>
+
+  <rect x="530" y="750" width="380" height="55" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="550" y="772" fill="#888" font-family="ui-monospace, monospace" font-size="10">Use Case: Prevent double recording start</text>
+  <text x="550" y="792" fill="#666" font-family="ui-monospace, monospace" font-size="10">await lock.acquire('recording:call_123', { ttl: 30000 })</text>
+
+  <!-- Compression Section -->
+  <rect x="960" y="640" width="400" height="180" rx="16" fill="#111" stroke="#06b6d4" stroke-width="2"/>
+  <text x="990" y="675" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Large Value Compression</text>
+
+  <text x="990" y="710" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Automatic gzip for values > 1KB:</text>
+
+  <rect x="990" y="725" width="350" height="80" rx="6" fill="#0d1f1f" stroke="#06b6d4" stroke-width="1"/>
+  <text x="1010" y="750" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="10">Before:</text>
+  <text x="1080" y="750" fill="#fff" font-family="ui-monospace, monospace" font-size="10">50KB (user contacts list)</text>
+  <text x="1010" y="775" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10">After:</text>
+  <text x="1080" y="775" fill="#fff" font-family="ui-monospace, monospace" font-size="10">8KB (84% reduction)</text>
+  <text x="1010" y="795" fill="#888" font-family="ui-monospace, monospace" font-size="9">Prefix: gz: indicates compressed value</text>
+</svg>

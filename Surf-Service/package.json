@@ -1,0 +1,67 @@
+{
+  "name": "surf",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "postinstall": "turbo run build --filter=./packages/auth",
+    "build": "turbo build",
+    "dev": "dotenv -- turbo dev --filter=./apps/web --filter=./apps/api",
+    "dev:docs": "turbo dev:docs --filter=./apps/docs",
+    "dev:all": "dotenv -- turbo dev",
+    "start": "dotenv -- turbo start",
+    "lint": "turbo lint",
+    "format": "prettier --check \"**/*.{ts,tsx,md}\"",
+    "format:fix": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "prepare": "husky",
+    "pre-commit": "lint-staged",
+    "commit-msg": "commitlint --edit",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:clean": "docker-compose down -v",
+    "dev:infra": "docker compose -f docker-compose.dev.yml up -d",
+    "dev:infra:down": "docker compose -f docker-compose.dev.yml down",
+    "dev:infra:logs": "docker compose -f docker-compose.dev.yml logs -f",
+    "db:generate": "turbo run db:generate",
+    "db:migrate": "dotenv -- turbo run db:migrate",
+    "db:push": "dotenv -- turbo run db:push",
+    "db:studio": "dotenv -- turbo run db:studio"
+  },
+  "devDependencies": {
+    "@surf/eslint-config": "workspace:^",
+    "@surf/typescript-config": "workspace:^",
+    "@commitlint/cli": "^20.2.0",
+    "@commitlint/config-conventional": "^20.2.0",
+    "@shadcn/ui": "^0.0.4",
+    "@types/node": "^25.0.3",
+    "dotenv-cli": "^11.0.0",
+    "eslint": "^9.39.2",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
+    "prettier": "^3.7.4",
+    "prettier-plugin-tailwindcss": "^0.7.2",
+    "turbo": "^2.7.2",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "bun@1.1.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@databuddy/sdk": "^2.3.2",
+    "@geist-ui/icons": "^1.0.2",
+    "@radix-ui/react-select": "^2.2.6",
+    "@radix-ui/react-tabs": "^1.1.13",
+    "chalk": "^5.6.2",
+    "date-fns": "^4.1.0",
+    "dotenv": "^17.2.3",
+    "ioredis": "^5.8.2",
+    "mediasoup-client": "^3.18.3",
+    "react-icons": "^5.5.0",
+    "use-debounce": "^10.0.6",
+    "zod": "^4.2.1"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

@@ -1,0 +1,438 @@
+---
+title: Server-Side Recording
+description: How Surf-Media captures and stores call recordings
+order: 4
+---
+
+# Server-Side Recording
+
+Surf-Media records calls **server-side**, meaning it captures all participants' streams directly on the server. This is different from client-side recording which only captures your own stream.
+
+---
+
+## Why Server-Side?
+
+| Aspect | Server-Side (Surf) | Client-Side |
+|--------|-------------------|-------------|
+| **Captures** | All participants | Only your own stream |
+| **Quality** | Original quality from each participant | Re-encoded composite |
+| **Reliability** | Continues if a participant leaves | Stops if you leave |
+| **Control** | Host controls recording | Each person records separately |
+
+---
+
+## Architecture
+
+<img src="/diagrams/recording-architecture.svg" alt="Recording Architecture" class="w-full my-6 rounded-lg" />
+
+```
+                    ┌─────────────────────────────────────────────┐
+                    │              Recording Pipeline              │
+                    └─────────────────────────────────────────────┘
+                                         │
+         ┌───────────────────────────────┼───────────────────────────────┐
+         │                               │                               │
+         ▼                               ▼                               ▼
+┌─────────────────┐           ┌─────────────────┐           ┌─────────────────┐
+│   RTP Packets   │           │   RTP Packets   │           │   RTP Packets   │
+│   (User A)      │           │   (User B)      │           │   (User C)      │
+│                 │           │                 │           │                 │
+│   Video: VP8    │           │   Video: VP8    │           │   Video: VP8    │
+│   Audio: Opus   │           │   Audio: Opus   │           │   Audio: Opus   │
+└────────┬────────┘           └────────┬────────┘           └────────┬────────┘
+         │                             │                             │
+         └─────────────────────────────┼─────────────────────────────┘
+                                       │
+                                       ▼
+                          ┌─────────────────────────┐
+                          │     Recording Service    │
+                          │                          │
+                          │  • Collect RTP packets   │
+                          │  • Mux into WebM         │
+                          │  • Handle participant    │
+                          │    join/leave            │
+                          └────────────┬─────────────┘
+                                       │
+                                       ▼
+                          ┌─────────────────────────┐
+                          │   Cloudflare R2 (S3)    │
+                          │                          │
+                          │  recordings/             │
+                          │    rec_abc123/           │
+                          │      recording.webm      │
+                          │      thumbnail.jpg       │
+                          └─────────────────────────┘
+```
+
+---
+
+## Recording Flow
+
+### 1. Start Recording
+
+Host sends start request via WebSocket:
+
+```json
+{
+  "type": "start_recording"
+}
+```
+
+Or via API (from Surf-API):
+
+```bash
+POST /api/recording/{room_id}/start
+```
+
+### 2. Server Begins Capture
+
+Surf-Media starts capturing RTP packets from all participants:
+
+```rust
+// Subscribe to media events
+let mut receiver = event_tx.subscribe();
+
+loop {
+    match receiver.recv().await {
+        MediaEvent::AudioData { room_id, user_id, data } => {
+            recorder.write_audio(user_id, data).await;
+        }
+        MediaEvent::VideoData { room_id, user_id, data, is_keyframe } => {
+            recorder.write_video(user_id, data, is_keyframe).await;
+        }
+        MediaEvent::ParticipantLeft { room_id, user_id } => {
+            recorder.handle_participant_left(user_id).await;
+        }
+        _ => {}
+    }
+}
+```
+
+### 3. Mux to WebM
+
+Audio and video are muxed into a WebM container:
+
+```
+┌─────────────────────────────────────────────────────┐
+│                    WebM Container                    │
+├─────────────────────────────────────────────────────┤
+│  Track 1: Audio (Opus, 48kHz)                       │
+│  Track 2: Video (VP8/VP9, variable bitrate)         │
+│                                                      │
+│  Clusters (~10 seconds each):                        │
+│    ├── Cluster 0: 00:00 - 00:10                     │
+│    ├── Cluster 1: 00:10 - 00:20                     │
+│    ├── Cluster 2: 00:20 - 00:30                     │
+│    └── ...                                          │
+└─────────────────────────────────────────────────────┘
+```
+
+### 4. Stop Recording
+
+Host sends stop request:
+
+```json
+{
+  "type": "stop_recording",
+  "recording_id": "rec_abc123"
+}
+```
+
+### 5. Upload to R2
+
+Recording is uploaded to Cloudflare R2:
+
+```rust
+// Generate upload URL from Surf-API
+let upload_url = api_client
+    .get_upload_url(recording_id)
+    .await?;
+
+// Upload WebM file
+let file_data = fs::read(&recording_path).await?;
+reqwest::Client::new()
+    .put(&upload_url)
+    .header("Content-Type", "video/webm")
+    .body(file_data)
+    .send()
+    .await?;
+
+// Confirm upload
+api_client.confirm_upload(recording_id, UploadConfirmation {
+    key: format!("recordings/{}/recording.webm", recording_id),
+    file_size,
+    duration,
+}).await?;
+```
+
+### 6. Notification
+
+All participants receive:
+
+```json
+{
+  "type": "recording_stopped",
+  "recording_id": "rec_abc123"
+}
+```
+
+---
+
+## Recording States
+
+```
+┌─────────────┐     Start     ┌─────────────┐
+│             │ ─────────────►│             │
+│   (none)    │               │  recording  │
+│             │               │             │
+└─────────────┘               └──────┬──────┘
+                                     │
+                                     │ Stop
+                                     ▼
+                              ┌─────────────┐     Success     ┌─────────────┐
+                              │             │ ───────────────►│             │
+                              │ processing  │                 │  completed  │
+                              │             │                 │             │
+                              └──────┬──────┘                 └─────────────┘
+                                     │
+                                     │ Error
+                                     ▼
+                              ┌─────────────┐
+                              │             │
+                              │   failed    │
+                              │             │
+                              └─────────────┘
+```
+
+| State | Description |
+|-------|-------------|
+| `recording` | Actively capturing media |
+| `processing` | Uploading to R2 |
+| `completed` | Available for download |
+| `failed` | Something went wrong |
+
+---
+
+## Recording Format
+
+| Aspect | Value |
+|--------|-------|
+| Container | WebM |
+| Video Codec | VP8 or VP9 |
+| Audio Codec | Opus |
+| Sample Rate | 48kHz |
+| Channels | Stereo |
+
+### Why WebM?
+
+- Native browser recording format (MediaRecorder API)
+- No transcoding needed from RTP
+- Good compression
+- Open format, no licensing fees
+- Wide browser support
+
+---
+
+## Storage
+
+Recordings are stored in Cloudflare R2:
+
+```
+recordings/
+├── rec_abc123/
+│   ├── recording.webm      # Main recording
+│   └── thumbnail.jpg       # First frame
+├── rec_def456/
+│   ├── recording.webm
+│   └── thumbnail.jpg
+└── ...
+```
+
+### Why R2?
+
+- **No egress fees** - Big deal for video
+- **S3-compatible** - Use existing tools
+- **Cloudflare CDN** - Fast downloads globally
+- **Presigned URLs** - Direct download, no proxying
+
+---
+
+## Presigned URLs
+
+Users don't download through the API. They get a presigned URL directly to R2:
+
+```
+Client                   Surf-API                    R2
+   │                        │                         │
+   │  GET /recording/       │                         │
+   │      download/rec_123  │                         │
+   │───────────────────────►│                         │
+   │                        │                         │
+   │                        │ Generate presigned URL  │
+   │                        │                         │
+   │  { downloadUrl: "..." }│                         │
+   │◄───────────────────────│                         │
+   │                        │                         │
+   │  GET presigned URL ────────────────────────────►│
+   │                        │                         │
+   │◄─────────────────────── video/webm ─────────────│
+```
+
+This prevents:
+- API bandwidth consumption
+- Memory pressure on API servers
+- Slow downloads
+
+---
+
+## Cleanup
+
+### Stuck Recordings
+
+Recordings stuck in `recording` state for 24+ hours are cleaned up:
+
+```rust
+// Find stuck recordings
+let stuck = db.query.recordings.find({
+    status: 'recording',
+    started_at: { $lt: now - 24_hours }
+});
+
+// Mark as failed
+for recording in stuck {
+    db.update(recording.id, {
+        status: 'failed',
+        error: 'Recording timed out'
+    });
+}
+```
+
+### Retention Policy
+
+Recordings older than the retention period (e.g., 90 days) are deleted:
+
+```bash
+POST /recording/cleanup
+X-Admin-API-Key: your-key
+```
+
+---
+
+## API Endpoints
+
+### Start Recording
+
+```bash
+POST /api/recording/{room_id}/start
+Cookie: surf_session=...
+
+# Response
+{
+  "recording_id": "rec_abc123",
+  "status": "recording",
+  "started_at": "2024-01-01T00:00:00Z"
+}
+```
+
+### Stop Recording
+
+```bash
+POST /api/recording/{room_id}/stop
+Cookie: surf_session=...
+
+# Response
+{
+  "recording_id": "rec_abc123",
+  "status": "processing"
+}
+```
+
+### Get Recording Stats
+
+```bash
+GET /api/recording/{room_id}/stats
+Cookie: surf_session=...
+
+# Response
+{
+  "is_recording": true,
+  "recording_id": "rec_abc123",
+  "duration": 300,
+  "file_size_estimate": 52428800
+}
+```
+
+### Get Download URL
+
+```bash
+GET /api/recording/{recording_id}/download
+Cookie: surf_session=...
+
+# Response
+{
+  "download_url": "https://r2.cloudflarestorage.com/...",
+  "file_name": "Team-Standup-2024-01-01.webm",
+  "expires_in": 3600
+}
+```
+
+---
+
+## Error Handling
+
+| Error | Cause | Recovery |
+|-------|-------|----------|
+| `RECORDING_ALREADY_ACTIVE` | Recording already in progress | Stop first |
+| `NOT_HOST` | Only host can record | N/A |
+| `UPLOAD_FAILED` | R2 upload error | Retry |
+| `ROOM_NOT_FOUND` | Room doesn't exist | N/A |
+
+### Common Failure Reasons
+
+- **"Recording timed out"** - Call ended without stopping
+- **"Upload failed"** - R2 was unreachable
+- **"File too large"** - Exceeded storage limits
+
+---
+
+## Thumbnail Generation
+
+After upload, a background job extracts the first frame:
+
+```rust
+// Job: GENERATE_THUMBNAIL
+let first_frame = ffmpeg::extract_frame(&recording_path, 0)?;
+let thumbnail = image::resize(first_frame, 320, 180)?;
+
+// Upload thumbnail
+s3_client.put_object(
+    bucket,
+    format!("recordings/{}/thumbnail.jpg", recording_id),
+    thumbnail,
+).await?;
+
+// Update database
+db.update(recording_id, {
+    thumbnail_url: format!("recordings/{}/thumbnail.jpg", recording_id)
+});
+```
+
+---
+
+## Metrics
+
+| Metric | Type | Description |
+|--------|------|-------------|
+| `surf_media_recordings_active` | Gauge | Currently recording |
+| `surf_media_recording_duration_seconds` | Histogram | Recording durations |
+| `surf_media_recording_size_bytes` | Histogram | File sizes |
+| `surf_media_recording_uploads_total` | Counter | Upload attempts |
+| `surf_media_recording_upload_failures` | Counter | Failed uploads |
+
+---
+
+## Back to Overview
+
+<a href="/media/overview" class="inline-block mt-4 px-6 py-3 bg-zinc-700 hover:bg-zinc-600 rounded-lg text-white font-medium transition-colors">
+  ← Media Server Overview
+</a>

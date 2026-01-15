@@ -1,0 +1,73 @@
+# Frontend Dockerfile for Staging
+# Build from monorepo root context
+
+FROM oven/bun:1.3.4 AS builder
+
+WORKDIR /workspace
+
+# Copy root package files
+COPY package.json ./package.json
+COPY bun.lock ./bun.lock
+COPY turbo.json ./turbo.json
+
+# Copy packages
+COPY packages ./packages
+
+# Copy web app
+COPY apps/web ./apps/web
+
+# Install dependencies
+RUN bun install
+
+# Build web app
+WORKDIR /workspace/apps/web
+
+# Build args for Next.js build time
+ARG DATABASE_URL
+ARG NEXT_PUBLIC_BACKEND_URL
+ARG NEXT_PUBLIC_CALLBACK_URL
+ARG NEXT_PUBLIC_WS_PRODUCTION_URL
+ARG NEXT_PUBLIC_MEDIA_WS_URL
+ARG BETTER_AUTH_SECRET
+ARG FRONTEND_URL
+ARG BACKEND_URL
+
+# Set env vars for build
+ENV DATABASE_URL=$DATABASE_URL
+ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ENV NEXT_PUBLIC_CALLBACK_URL=$NEXT_PUBLIC_CALLBACK_URL
+ENV NEXT_PUBLIC_WS_PRODUCTION_URL=$NEXT_PUBLIC_WS_PRODUCTION_URL
+ENV NEXT_PUBLIC_MEDIA_WS_URL=$NEXT_PUBLIC_MEDIA_WS_URL
+ENV BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
+ENV FRONTEND_URL=$FRONTEND_URL
+ENV BACKEND_URL=$BACKEND_URL
+
+RUN bun run build
+
+# Production image
+FROM oven/bun:1.3.4
+
+WORKDIR /app
+
+# Copy built files
+COPY --from=builder /workspace/apps/web/.next ./.next
+COPY --from=builder /workspace/apps/web/public ./public
+COPY --from=builder /workspace/apps/web/package.json ./package.json
+COPY --from=builder /workspace/node_modules ./node_modules
+COPY --from=builder /workspace/apps/web/next.config.* ./
+
+# Runtime environment variables (will be overridden by docker-compose)
+ENV NODE_ENV=production
+ENV BACKEND_URL=""
+ENV FRONTEND_URL=""
+ENV BETTER_AUTH_SECRET=""
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
+  CMD curl -f http://localhost:3000/api/health || exit 1
+
+# Start Next.js
+CMD ["bun", "run", "start"]

@@ -1,0 +1,756 @@
+---
+title: Calls API
+description: Complete guide to the Calls API - how it orchestrates video calls across services
+order: 2
+---
+
+# Calls API
+
+The Calls API is the **orchestration layer** for video calls. It doesn't handle media directly - that's Surf-Media's job. Instead, it manages the *state* of calls: who created them, who can join, access control, and lifecycle events.
+
+<img src="/diagrams/call-flow.svg" alt="Call Flow" class="w-full my-8 rounded-lg border border-dashed" />
+
+---
+
+## How It Works with Other Services
+
+When you call any endpoint here, multiple things happen behind the scenes:
+
+```
+Frontend → Calls API → PostgreSQL (state)
+                    → Redis (cache)
+                    → NATS (events)
+                    → Surf-Media (notified via events)
+```
+
+**Example: Creating a Call**
+
+1. `POST /api/calls/create` hits Surf-Service
+2. Call record inserted into PostgreSQL
+3. Call data cached in Redis with `call:{id}:state` key
+4. `call.created` event published to NATS
+5. If transcription enabled, Surf-AI subscribes to start listening
+
+---
+
+## Create Call
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/create</code>
+  </div>
+</div>
+
+**What it does:** Creates a new call record and returns a unique call ID that clients use to connect to Surf-Media.
+
+**Why it exists:** Calls need persistence beyond WebSocket connections. If a user refreshes, they need to rejoin the *same* call. The database record is the source of truth.
+
+**Request Body:**
+
+```json
+{
+  "name": "Team Standup",
+  "members": ["user@example.com"],
+  "accessType": "open" | "request"
+}
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `name` | No | Display name shown to participants |
+| `members` | No | Email addresses to invite immediately |
+| `accessType` | No | `open` = anyone with link can join, `request` = requires approval |
+
+**Response:**
+
+```json
+{
+  "id": "call_abc123",
+  "name": "Team Standup",
+  "creatorId": "user_xyz",
+  "accessType": "open",
+  "createdAt": "2024-01-01T00:00:00Z"
+}
+```
+
+**What happens internally:**
+
+```typescript
+// 1. Generate unique call ID
+const callId = generateId('call');
+
+// 2. Insert into PostgreSQL
+await db.insert(schema.calls).values({
+  id: callId,
+  name,
+  creatorId: user.id,
+  accessType,
+  status: 'active',
+});
+
+// 3. Cache for fast access
+await cache.set(`call:${callId}:state`, { id: callId, status: 'active' }, { ttl: 3600 });
+
+// 4. Publish event for other services
+await nats.publish('call.created', {
+  callId,
+  creatorId: user.id,
+  timestamp: Date.now(),
+});
+
+// 5. If members provided, send email invitations
+if (members?.length) {
+  await jobs.enqueue({
+    type: 'SEND_INVITATION_EMAILS',
+    payload: { callId, emails: members },
+  });
+}
+```
+
+---
+
+## Get Call
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:id</code>
+  </div>
+</div>
+
+**What it does:** Returns call details including creator, access type, and current status.
+
+**Why it exists:** Frontend needs call metadata before connecting to Surf-Media. This is called during the CallPreview phase.
+
+**Cache strategy:** This endpoint uses two-tier caching:
+
+1. Check L1 (in-memory) - ~0.1ms
+2. Check L2 (Redis) - ~1-5ms
+3. Fallback to PostgreSQL - ~10-50ms
+
+```typescript
+const call = await cache.getOrSet(
+  `call:${callId}:state`,
+  async () => await db.query.calls.findFirst({ where: eq(calls.id, callId) }),
+  { ttl: 300 }
+);
+```
+
+---
+
+## Check Access
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:id/check-access</code>
+  </div>
+</div>
+
+**What it does:** Determines if the current user can join a call and what actions they need to take.
+
+**Why it exists:** Before showing the "Join" button, frontend needs to know:
+- Is the call open or request-only?
+- Is the user already invited?
+- Is the user the creator?
+- Is the call locked?
+
+**Response:**
+
+```json
+{
+  "hasAccess": true,
+  "accessType": "open",
+  "isCreator": false,
+  "requiresApproval": false,
+  "isLocked": false,
+  "waitingRoomEnabled": true
+}
+```
+
+**Access logic:**
+
+```typescript
+// Creator always has access
+if (call.creatorId === user.id) {
+  return { hasAccess: true, isCreator: true };
+}
+
+// Check if explicitly invited
+const invitation = await db.query.callInvitations.findFirst({
+  where: and(eq(invitations.callId, callId), eq(invitations.userId, user.id))
+});
+
+if (invitation?.status === 'accepted') {
+  return { hasAccess: true };
+}
+
+// Open calls allow anyone (unless locked)
+if (call.accessType === 'open' && !call.isLocked) {
+  return { hasAccess: true };
+}
+
+// Request-only calls need approval
+return { hasAccess: false, requiresApproval: true };
+```
+
+---
+
+## Record Participation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/record-participation</code>
+  </div>
+</div>
+
+**What it does:** Records that a user has joined a call.
+
+**Why it exists:** This is called by the frontend *immediately after* connecting to Surf-Media. It creates the participation record used for:
+- Call history
+- Analytics ("How long was the meeting?")
+- Transcript attribution ("Who said what")
+
+**When it's called:**
+
+```typescript
+// Frontend: After WebSocket connects to Surf-Media
+const ws = new WebSocket(`${MEDIA_WS_URL}/ws?user_id=${userId}&room_id=${callId}`);
+
+ws.onopen = async () => {
+  // Record in database that we joined
+  await api.post('/calls/record-participation', { callId });
+};
+```
+
+**What happens:**
+
+```typescript
+// Insert participation record
+await db.insert(schema.callParticipants).values({
+  callId,
+  odp: odp.id,
+  joinedAt: new Date(),
+});
+
+// Update participant count in cache
+await cache.invalidate(`call:${callId}:participants`);
+
+// Publish event
+await nats.publish('call.participant.joined', {
+  callId,
+  odp: odp.id,
+  timestamp: Date.now(),
+});
+```
+
+---
+
+## Record Leave
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/record-leave</code>
+  </div>
+</div>
+
+**What it does:** Records that a user has left a call.
+
+**Why it exists:** Calculates session duration and triggers analytics. Also used to show "User left the call" in the UI.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_abc123"
+}
+```
+
+**What happens:**
+
+```typescript
+// Update participation record with leave time
+await db.update(schema.callParticipants)
+  .set({ leftAt: new Date() })
+  .where(and(
+    eq(callParticipants.callId, callId),
+    eq(callParticipants.userId, user.id),
+    isNull(callParticipants.leftAt) // Only update active participation
+  ));
+
+// Calculate duration
+const duration = leftAt - joinedAt;
+
+// Update analytics
+await nats.publish('call.participant.left', {
+  callId,
+  userId: user.id,
+  duration,
+});
+```
+
+---
+
+## Waiting Room
+
+**Why waiting rooms exist:** Privacy and control. The host might want to screen participants before they join (e.g., preventing "Zoom bombing").
+
+### Get Waiting Room Status
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:id/waiting-room</code>
+  </div>
+</div>
+
+**Response:**
+
+```json
+{
+  "enabled": true,
+  "users": [
+    {
+      "id": "user_123",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "waitingSince": "2024-01-01T10:00:00Z"
+    }
+  ]
+}
+```
+
+### Enable/Disable Waiting Room
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/:id/waiting-room</code>
+  </div>
+</div>
+
+**Request Body:**
+
+```json
+{
+  "enabled": true
+}
+```
+
+**What happens when enabled:**
+
+```typescript
+// Update call settings
+await db.update(schema.calls)
+  .set({ waitingRoomEnabled: true })
+  .where(eq(calls.id, callId));
+
+// Notify Surf-Media to start holding new connections
+await nats.publish('call.settings.changed', {
+  callId,
+  setting: 'waitingRoom',
+  value: true,
+});
+```
+
+### Admit User
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/waiting-room/admit</code>
+  </div>
+</div>
+
+**Request Body:**
+
+```json
+{
+  "userId": "user_123"
+}
+```
+
+**What happens:**
+
+1. API marks user as admitted in database
+2. NATS event sent to Surf-Media
+3. Surf-Media sends WebSocket message to the waiting user: `{ type: "admitted" }`
+4. User's client automatically connects to the call room
+
+### Admit All
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/waiting-room/admit-all</code>
+  </div>
+</div>
+
+Admits all waiting users at once. Same flow as above, but batched.
+
+---
+
+## Lock/Unlock Meeting
+
+**Why locking exists:** Once all expected participants have joined, the host can lock the meeting to prevent late joiners (useful for sensitive meetings).
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/lock</code>
+  </div>
+</div>
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/unlock</code>
+  </div>
+</div>
+
+**What happens when locked:**
+
+```typescript
+await db.update(schema.calls)
+  .set({ isLocked: true })
+  .where(eq(calls.id, callId));
+
+// Invalidate cache so check-access returns correct status
+await cache.invalidate(`call:${callId}:state`);
+
+// Notify all connected clients via Surf-Media
+await nats.publish('call.locked', { callId });
+```
+
+**Effect:** Any new WebSocket connections to Surf-Media for this call will receive `{ type: "call_locked", message: "This meeting is locked" }` and be disconnected.
+
+---
+
+## End Call
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/end</code>
+  </div>
+</div>
+
+**What it does:** Ends the call for ALL participants.
+
+**Why it exists:** The host can forcefully end the meeting, disconnecting everyone at once.
+
+**What happens:**
+
+```typescript
+// 1. Update call status
+await db.update(schema.calls)
+  .set({ status: 'ended', endedAt: new Date() })
+  .where(eq(calls.id, callId));
+
+// 2. Notify Surf-Media to disconnect all clients
+await nats.publish('call.ended', { callId });
+// Surf-Media receives this and sends { type: "call_ended" } to all WebSocket clients
+
+// 3. Update all active participants' leave times
+await db.update(schema.callParticipants)
+  .set({ leftAt: new Date() })
+  .where(and(
+    eq(callParticipants.callId, callId),
+    isNull(callParticipants.leftAt)
+  ));
+
+// 4. If recording was active, finalize it
+await nats.publish('recording.finalize', { callId });
+
+// 5. Calculate analytics
+const stats = await calculateCallStats(callId);
+await db.insert(schema.callAnalytics).values({
+  callId,
+  duration: stats.duration,
+  participantCount: stats.participantCount,
+  peakParticipants: stats.peakParticipants,
+});
+```
+
+---
+
+## Invitations
+
+**Why invitations exist:** For `accessType: "request"` calls, you need to explicitly invite people. Invitations also send email notifications.
+
+### Send Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/invite</code>
+  </div>
+</div>
+
+**Request Body:**
+
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**What happens:**
+
+```typescript
+// 1. Check if user exists
+const invitee = await db.query.users.findFirst({
+  where: eq(users.email, email)
+});
+
+// 2. Create invitation record
+await db.insert(schema.callInvitations).values({
+  callId,
+  inviterId: user.id,
+  inviteeId: invitee?.id,
+  inviteeEmail: email,
+  status: 'pending',
+});
+
+// 3. Queue email notification
+await jobs.enqueue({
+  type: 'SEND_EMAIL',
+  payload: {
+    to: email,
+    template: 'call-invitation',
+    data: {
+      inviterName: user.name,
+      callName: call.name,
+      joinUrl: `${APP_URL}/app/call/${callId}`,
+    },
+  },
+});
+
+// 4. Create in-app notification if user exists
+if (invitee) {
+  await db.insert(schema.notifications).values({
+    userId: invitee.id,
+    type: 'CALL_INVITATION',
+    data: { callId, inviterName: user.name },
+  });
+}
+```
+
+### Accept/Reject Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/invitations/:id/accept</code>
+  </div>
+</div>
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/invitations/:id/reject</code>
+  </div>
+</div>
+
+Updates invitation status. Accepted invitations grant access to the call.
+
+---
+
+## Transcripts
+
+**Connection to Surf-AI:**
+
+Transcripts are generated by the Surf-AI service, which:
+1. Receives audio from Surf-Media in real-time
+2. Runs Whisper for speech-to-text
+3. Runs speaker diarization to identify speakers
+4. Saves results via the internal transcript API
+
+### Get Transcript
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:id/transcript</code>
+  </div>
+</div>
+
+**Response:**
+
+```json
+{
+  "callId": "call_abc123",
+  "segments": [
+    {
+      "speaker": "John Doe",
+      "text": "Let's discuss the roadmap",
+      "startTime": 0,
+      "endTime": 2.5
+    },
+    {
+      "speaker": "Jane Smith",
+      "text": "I think we should prioritize the mobile app",
+      "startTime": 2.8,
+      "endTime": 5.2
+    }
+  ],
+  "fullText": "John Doe: Let's discuss the roadmap...",
+  "generatedAt": "2024-01-01T10:30:00Z"
+}
+```
+
+### Save Transcript (Internal)
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/transcript</code>
+  </div>
+</div>
+
+**Security:** Requires `X-Internal-Key` header. Only Surf-AI can call this.
+
+This is called by Surf-AI when transcription completes:
+
+```python
+# Surf-AI Python code
+async def save_transcript(call_id: str, segments: list):
+    await httpx.post(
+        f"{API_URL}/api/calls/{call_id}/transcript",
+        json={"segments": segments},
+        headers={"X-Internal-Key": INTERNAL_API_KEY}
+    )
+```
+
+---
+
+## Call History
+
+### Get Participated Calls
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/participated</code>
+  </div>
+</div>
+
+**Response:**
+
+```json
+{
+  "calls": [
+    {
+      "id": "call_abc123",
+      "name": "Team Standup",
+      "creatorName": "John Doe",
+      "participatedAt": "2024-01-01T10:00:00Z",
+      "duration": 1800,
+      "participantCount": 5,
+      "hasRecording": true,
+      "hasTranscript": true
+    }
+  ]
+}
+```
+
+**How it's fetched:**
+
+```typescript
+const history = await db.query.callParticipants.findMany({
+  where: eq(callParticipants.userId, user.id),
+  with: {
+    call: {
+      with: {
+        creator: true,
+        recordings: true,
+        transcript: true,
+      },
+    },
+  },
+  orderBy: desc(callParticipants.joinedAt),
+});
+```
+
+### Clear History
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/participated</code>
+  </div>
+</div>
+
+Removes all call history for the user. Note: This doesn't delete recordings or transcripts - just hides them from the user's history view.
+
+---
+
+## Feedback
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:id/feedback</code>
+  </div>
+</div>
+
+**What it does:** Collects post-call feedback shown after leaving a call.
+
+**Request Body:**
+
+```json
+{
+  "rating": "good" | "not_bad" | "bad",
+  "issues": ["audio_quality", "video_quality", "connection"],
+  "comment": "Optional free-text feedback"
+}
+```
+
+**Why it exists:** Product improvement. Feedback is aggregated to identify:
+- Connection issues by region
+- Browser compatibility problems
+- Feature requests
+
+---
+
+## Error Handling
+
+All endpoints return consistent error responses:
+
+```json
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Call not found",
+    "details": { "callId": "call_invalid" }
+  }
+}
+```
+
+| HTTP Status | Code | Meaning |
+|-------------|------|---------|
+| 400 | `INVALID_INPUT` | Request body validation failed |
+| 401 | `UNAUTHORIZED` | No valid session |
+| 403 | `FORBIDDEN` | User doesn't have access to this call |
+| 404 | `NOT_FOUND` | Call doesn't exist |
+| 409 | `CONFLICT` | Action already taken (e.g., already joined) |
+| 429 | `RATE_LIMITED` | Too many requests |
+
+---
+
+## Rate Limits
+
+| Endpoint | Limit |
+|----------|-------|
+| `POST /create` | 10/minute |
+| `GET /:id` | 100/minute |
+| `POST /record-participation` | 50/minute |
+| All others | 60/minute |
+
+Rate limits are per-user and tracked in Redis with sliding window algorithm.
+
+
+

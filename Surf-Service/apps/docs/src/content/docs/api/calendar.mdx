@@ -1,0 +1,276 @@
+---
+title: Calendar API
+description: Google and Outlook calendar integration with OAuth 2.0
+order: 12
+---
+
+# Calendar API
+
+Integrates with Google Calendar and Microsoft Outlook for syncing events and exporting meetings.
+
+## Base URL
+
+```
+/api/calendar
+```
+
+---
+
+## Service Flow
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│                     Calendar OAuth Flow                               │
+├──────────────────────────────────────────────────────────────────────┤
+│                                                                       │
+│  1. GET /auth/:provider                                              │
+│     └─► Returns OAuth URL with HMAC-signed state (10min expiry)      │
+│                                                                       │
+│  2. User authorizes on Google/Outlook                                 │
+│     └─► Redirect to /callback/:provider                              │
+│                                                                       │
+│  3. GET /callback/:provider                                          │
+│     └─► Verifies state, exchanges code, saves tokens encrypted       │
+│     └─► Redirects to /settings?calendar_connected=google             │
+│                                                                       │
+│  4. POST /connections/:id/sync                                       │
+│     └─► Fetches events, stores in DB, auto-refreshes tokens          │
+│                                                                       │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Get OAuth URL
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/auth/:provider</code>
+  </div>
+</div>
+
+Get the OAuth authorization URL for a calendar provider.
+
+**Path Parameters:**
+
+| Param | Values | Description |
+|-------|--------|-------------|
+| provider | `google`, `outlook` | Calendar provider |
+
+**Response:**
+
+```json
+{
+  "authUrl": "https://accounts.google.com/o/oauth2/v2/auth?..."
+}
+```
+
+**Security:**
+- State parameter is HMAC-signed with nonce and timestamp
+- 10-minute expiry window prevents replay attacks
+- Timing-safe comparison for signature verification
+
+---
+
+## OAuth Callback - Google
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/callback/google</code>
+  </div>
+</div>
+
+OAuth callback endpoint for Google Calendar. Rate-limited to prevent brute force.
+
+**Query Parameters:**
+
+| Param | Description |
+|-------|-------------|
+| code | Authorization code from Google |
+| state | Signed state parameter |
+| error | Error code (if authorization failed) |
+
+**Redirects to:**
+- Success: `/settings?calendar_connected=google`
+- Error: `/settings?calendar_error={error_code}`
+
+**Error Codes:**
+
+| Code | Description |
+|------|-------------|
+| `missing_params` | Code or state missing |
+| `invalid_state` | State signature invalid or expired |
+| `user_info_failed` | Failed to get user info from Google |
+| `connection_failed` | Failed to save connection |
+
+---
+
+## OAuth Callback - Outlook
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/callback/outlook</code>
+  </div>
+</div>
+
+OAuth callback endpoint for Outlook Calendar. Rate-limited to prevent brute force.
+
+Same flow as Google callback but uses Microsoft Graph API.
+
+---
+
+## Get Connections
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/connections</code>
+  </div>
+</div>
+
+Get all calendar connections for the current user.
+
+**Response:**
+
+```json
+{
+  "connections": [
+    {
+      "id": "conn_abc123",
+      "provider": "google",
+      "email": "user@gmail.com",
+      "createdAt": "2024-01-15T10:00:00Z",
+      "lastSyncedAt": "2024-01-15T12:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Delete Connection
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/connections/:connectionId</code>
+  </div>
+</div>
+
+Delete a calendar connection. Tokens are revoked and removed from database.
+
+**Response:**
+
+```json
+{
+  "success": true
+}
+```
+
+---
+
+## Sync Calendar
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/connections/:connectionId/sync</code>
+  </div>
+</div>
+
+Sync events from external calendar to Surf. Auto-refreshes tokens if expired.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "syncedCount": 15
+}
+```
+
+---
+
+## Get Synced Events
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/events</code>
+  </div>
+</div>
+
+Get synced calendar events within a date range.
+
+**Query Parameters:**
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| startDate | ISO 8601 | Yes | Start of date range |
+| endDate | ISO 8601 | Yes | End of date range |
+
+**Response:**
+
+```json
+{
+  "events": [
+    {
+      "id": "event_xyz",
+      "title": "Team Meeting",
+      "start": "2024-01-15T10:00:00Z",
+      "end": "2024-01-15T11:00:00Z",
+      "provider": "google",
+      "externalId": "abc123@google.com"
+    }
+  ]
+}
+```
+
+---
+
+## Export Meeting to Calendar
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/export</code>
+  </div>
+</div>
+
+Export a Surf scheduled meeting to an external calendar.
+
+**Request Body:**
+
+```json
+{
+  "connectionId": "conn_abc123",
+  "meetingId": "sched_xyz"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "externalEventId": "abc123@google.com"
+}
+```
+
+---
+
+## Token Storage
+
+Tokens are stored with encryption:
+
+| Field | Description |
+|-------|-------------|
+| `accessToken` | Encrypted with AES-256 |
+| `refreshToken` | Encrypted, used for automatic refresh |
+| `expiresIn` | Token expiry in seconds |
+| `email` | Calendar account email |
+
+Tokens are automatically refreshed when expired during sync operations.

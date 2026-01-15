@@ -1,0 +1,405 @@
+---
+title: Architecture
+description: Deep dive into Surf's distributed system architecture and service interconnections
+order: 2
+---
+
+# System Architecture
+
+Surf is a **production-grade video conferencing platform** built as a distributed microservices architecture. This document explains *why* each component exists, *how* they communicate, and *what problems* they solve.
+
+<img src="/diagrams/system-architecture.svg" alt="Surf System Architecture" class="w-full my-8 rounded-lg border border-dashed" />
+
+---
+
+## The Three Services
+
+Surf splits responsibilities across three specialized services, each optimized for its specific workload:
+
+### 1. Surf-Service (The API Brain)
+
+**What it is:** A Hono + Bun HTTP server handling all business logic.
+
+**Why it exists:** Video calls need more than just media streaming. Users need to authenticate, schedule meetings, manage contacts, view recordings, and more. This service handles everything *except* real-time media.
+
+**Key responsibilities:**
+- **Authentication** - Better Auth with email/password and Google OAuth
+- **Call Management** - Create calls, track participants, manage access
+- **Recording Metadata** - Store recording info, generate playback URLs
+- **Scheduling** - Future meetings with calendar integration
+- **Contacts** - User relationships and invitations
+- **Analytics** - Meeting statistics and insights
+
+**Why Hono + Bun?**
+- Bun is 4x faster than Node.js for HTTP workloads
+- Hono is lightweight (14KB) with zero dependencies
+- Both support Web Standards (Request/Response)
+- Native TypeScript without transpilation
+
+```typescript
+// Example: How a route works in Surf-Service
+app.post('/api/calls/create', async (c) => {
+  const user = c.get('user');           // From auth middleware
+  const { title } = await c.req.json(); // Validated with Zod
+
+  const call = await db.insert(calls).values({
+    id: generateId(),
+    creatorId: user.id,
+    title,
+    status: 'active'
+  });
+
+  // Publish event for other services
+  await nats.publish('call.created', { callId: call.id });
+
+  return c.json({ data: call });
+});
+```
+
+---
+
+### 2. Surf-Media (The Real-Time Engine)
+
+**What it is:** A Rust WebRTC Selective Forwarding Unit (SFU).
+
+**Why it exists:** Video conferencing requires sub-100ms latency. JavaScript/Node.js can't reliably handle thousands of concurrent media streams. Rust provides memory safety without garbage collection pauses.
+
+**Why SFU instead of P2P or MCU?**
+
+<img src="/diagrams/webrtc-flow.svg" alt="WebRTC SFU Architecture" class="w-full my-8 rounded-lg border border-dashed" />
+
+| Architecture | How it works | Pros | Cons |
+|--------------|--------------|------|------|
+| **P2P Mesh** | Each client connects to every other client | No server costs | N*(N-1)/2 connections, doesn't scale past 4 users |
+| **MCU** | Server decodes, mixes, re-encodes all streams | Single stream per client | Massive CPU cost, latency from transcoding |
+| **SFU** | Server forwards packets without processing | Low latency, scales well | More download bandwidth per client |
+
+Surf uses **SFU** because:
+1. **Bandwidth**: Clients upload once (1 stream), download N-1 streams
+2. **Latency**: No transcoding delay - packets forwarded as-is
+3. **Recording**: Server has access to all streams for recording
+4. **Transcription**: Audio can be piped to AI service in real-time
+
+**Key responsibilities:**
+- **WebSocket Signaling** - SDP offer/answer, ICE candidates
+- **Media Routing** - Forward RTP packets to correct participants
+- **Recording** - Capture all participant streams to WebM
+- **Audio Forwarding** - Send audio to Surf-AI for transcription
+
+---
+
+### 3. Surf-AI (The Intelligence Layer)
+
+**What it is:** A Python service for machine learning workloads.
+
+**Why it exists:** ML models (Whisper, speaker diarization) run best on Python with CUDA. Separating this allows independent scaling based on transcription demand.
+
+**Key responsibilities:**
+- **Speech-to-Text** - Whisper model for accurate transcription
+- **Speaker Diarization** - Identify who said what
+- **Meeting Summarization** - Generate notes from transcripts
+- **Sentiment Analysis** - Understand meeting tone
+
+---
+
+## How Services Communicate
+
+### The Complete Call Flow
+
+When a user joins a call, here's exactly what happens:
+
+<img src="/diagrams/call-flow.svg" alt="Complete Call Flow" class="w-full my-8 rounded-lg border border-dashed" />
+
+**Step-by-step breakdown:**
+
+1. **User navigates to `/app/call/[id]`**
+   - Next.js middleware checks session cookie
+   - If invalid, redirect to `/login`
+
+2. **Frontend fetches call data**
+   ```typescript
+   const { data: call } = await api.get(`/calls/${callId}`);
+   // Returns: { id, title, creatorId, participants, accessType }
+   ```
+
+3. **CallPreview component renders**
+   - Calls `navigator.mediaDevices.getUserMedia()`
+   - Shows camera preview and device selection
+   - User can test audio/video before joining
+
+4. **User clicks "Join"**
+   ```typescript
+   // Record participation in database
+   await api.post('/calls/record-participation', { callId });
+
+   // Connect to media server
+   const ws = new WebSocket(
+     `wss://media.meet.surf/ws?user_id=${userId}&room_id=${callId}`
+   );
+   ```
+
+5. **WebSocket signaling begins**
+   ```typescript
+   // Server sends room info
+   ws.onmessage = (msg) => {
+     if (msg.type === 'room_info') {
+       // { participants: [...], room: { recording: false, ... } }
+     }
+   };
+
+   // Client creates and sends offer
+   const offer = await peerConnection.createOffer();
+   await peerConnection.setLocalDescription(offer);
+   ws.send(JSON.stringify({ type: 'offer', sdp: offer.sdp }));
+
+   // Server responds with answer
+   // { type: 'answer', sdp: '...' }
+   await peerConnection.setRemoteDescription(answer);
+   ```
+
+6. **ICE candidate exchange**
+   - STUN server helps discover public IP
+   - Candidates exchanged until connection established
+
+7. **Media flows via RTP/SRTP**
+   - Video: VP8/VP9/H.264 encoded
+   - Audio: Opus encoded
+   - Encrypted with DTLS-SRTP
+
+---
+
+## Data Layer Architecture
+
+### Two-Tier Caching Strategy
+
+Surf uses a sophisticated caching system to minimize database load:
+
+```
+Request → L1 Cache (Memory) → L2 Cache (Redis) → PostgreSQL
+              ~0.1ms              ~1-5ms            ~10-50ms
+```
+
+**L1 Cache (In-Memory)**
+- Size: 1,000-5,000 entries per instance
+- TTL: 30-60 seconds
+- Use: Hot data, frequent reads
+- Problem: Not shared across instances
+
+**L2 Cache (Redis/Valkey)**
+- Shared across all API instances
+- TTL: 1-60 minutes depending on data type
+- Use: All cacheable data
+- Supports distributed locking
+
+**Cache key patterns:**
+```
+user:{id}:profile      → User profile data (5 min TTL)
+user:{id}:contacts     → Contact list (10 min TTL)
+call:{id}:state        → Call status/participants (1 min TTL)
+call:{id}:participants → Participant list (1 min TTL)
+```
+
+**Why two tiers?**
+- L1 handles burst traffic without Redis roundtrips
+- L2 ensures consistency across horizontal scaling
+- Cache invalidation propagates via Redis pub/sub
+
+---
+
+### Event-Driven Architecture with NATS
+
+Services communicate through NATS JetStream for reliable messaging:
+
+```typescript
+// Publishing an event from Surf-Service
+await nats.publish('call.participant.joined', {
+  callId: 'abc123',
+  userId: 'user_xyz',
+  timestamp: Date.now()
+});
+
+// Subscribing in another service
+nats.subscribe('call.participant.*', (msg) => {
+  if (msg.subject === 'call.participant.joined') {
+    // Update analytics, send notifications, etc.
+  }
+});
+```
+
+**Event categories:**
+| Subject Pattern | Description |
+|-----------------|-------------|
+| `call.*` | Call lifecycle events |
+| `user.*` | User actions (login, settings change) |
+| `recording.*` | Recording start/stop/complete |
+| `ai.*` | Transcription results |
+| `notification.*` | Push notification triggers |
+
+**Why NATS over Kafka/RabbitMQ?**
+- Simpler operational model
+- Lower latency (sub-millisecond)
+- Built-in JetStream for persistence
+- Perfect for our scale (thousands, not millions)
+
+---
+
+## Frontend Architecture
+
+The frontend is a Next.js 16 application with React 19:
+
+### Route Structure
+
+```
+apps/web/
+├── app/
+│   ├── (home)/           # Public pages (landing, about, pricing)
+│   ├── (authentication)/ # Login, signup, verify-email
+│   └── (app)/            # Protected routes
+│       └── app/
+│           ├── page.tsx           # Dashboard
+│           ├── call/
+│           │   ├── page.tsx       # Call list
+│           │   └── [id]/
+│           │       ├── page.tsx   # Active call room
+│           │       └── feedback/  # Post-call feedback
+│           ├── schedule/          # Meeting scheduling
+│           ├── recordings/        # Recording playback
+│           ├── contacts/          # Contact management
+│           ├── settings/          # User settings
+│           └── analytics/         # Call statistics
+```
+
+### WebRTC Client Implementation
+
+The frontend uses a custom WebRTC hook that connects to Surf-Media:
+
+```typescript
+// hooks/useWebRTCClient.ts
+const useWebRTCClient = () => {
+  const [participants, setParticipants] = useState([]);
+  const [localStream, setLocalStream] = useState(null);
+
+  const connect = async (roomId: string, userId: string) => {
+    // 1. Connect WebSocket to media server
+    const ws = new WebSocket(
+      `${MEDIA_WS_URL}/ws?user_id=${userId}&room_id=${roomId}`
+    );
+
+    // 2. Create peer connection with media constraints
+    const pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+
+    // 3. Add local tracks
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: 1280, height: 720, frameRate: 30 },
+      audio: { echoCancellation: true, noiseSuppression: true }
+    });
+    stream.getTracks().forEach(track => pc.addTrack(track, stream));
+
+    // 4. Handle signaling
+    ws.onmessage = async (event) => {
+      const msg = JSON.parse(event.data);
+
+      switch (msg.type) {
+        case 'room_info':
+          setParticipants(msg.participants);
+          break;
+        case 'answer':
+          await pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
+          break;
+        case 'ice_candidate':
+          await pc.addIceCandidate(msg.candidate);
+          break;
+        case 'participant_joined':
+          setParticipants(prev => [...prev, msg.participant]);
+          break;
+      }
+    };
+
+    // 5. Create and send offer
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    ws.send(JSON.stringify({ type: 'offer', sdp: offer.sdp }));
+  };
+
+  return { connect, participants, localStream, /* ... */ };
+};
+```
+
+### State Management
+
+Call state is managed through React Context with optimized selectors:
+
+```typescript
+// contexts/call-context.tsx
+const CallContext = createContext();
+
+const callReducer = (state, action) => {
+  switch (action.type) {
+    case 'SET_JOINED':
+      return { ...state, joined: action.payload };
+    case 'SET_RECORDING':
+      return { ...state, isRecording: action.payload };
+    case 'ADD_PARTICIPANT':
+      return {
+        ...state,
+        participants: [...state.participants, action.payload]
+      };
+    // ...
+  }
+};
+
+// Optimized selector hook to prevent unnecessary re-renders
+const useCallSelector = (selector) => {
+  const context = useContext(CallContext);
+  return useSyncExternalStore(
+    context.subscribe,
+    () => selector(context.state)
+  );
+};
+```
+
+---
+
+## Security Architecture
+
+### Authentication Flow
+
+1. **Login request** → Better Auth validates credentials
+2. **Session created** → Stored in PostgreSQL with encrypted token
+3. **Cookie set** → `surf_session` HTTP-only, Secure, SameSite=Lax
+4. **Subsequent requests** → Middleware validates session, attaches user to context
+
+### WebSocket Authentication
+
+Media server connections are authenticated via:
+1. Session cookie sent with WebSocket upgrade request
+2. Surf-Media calls Surf-Service internal endpoint to validate
+3. User ID extracted and authorized for the room
+
+### API Security
+
+- **CSRF Protection**: Token in cookie, validated on mutations
+- **Rate Limiting**: 100 req/min authenticated, 20 req/min anonymous
+- **Input Validation**: All inputs validated with Zod schemas
+- **SQL Injection**: Prevented by Drizzle ORM parameterized queries
+
+---
+
+## Scaling Strategy
+
+| Component | Strategy | Notes |
+|-----------|----------|-------|
+| **Surf-Service** | Horizontal | Stateless, load balanced |
+| **Surf-Media** | Horizontal | Room-based sharding by call ID |
+| **PostgreSQL** | Read replicas | Write to primary, read from replicas |
+| **Redis** | Cluster mode | Sharded by key prefix |
+| **NATS** | Cluster | 3-node minimum for HA |
+
+### Why This Architecture Scales
+
+1. **Stateless API**: Any instance can handle any request
+2. **Room Sharding**: Each call lives on one media server
+3. **Event Sourcing**: Services can be rebuilt from event log
+4. **Cache Layers**: Database only hit for cache misses

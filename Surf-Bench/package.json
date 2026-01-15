@@ -1,0 +1,22 @@
+{
+  "name": "surf-bench",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "bench": "bun run src/index.ts",
+    "bench:ts": "bun run src/index.ts --target ts",
+    "bench:py": "bun run src/index.ts --target py",
+    "bench:compare": "bun run src/index.ts --compare",
+    "bench:http": "bun run src/runners/http.ts",
+    "bench:all": "bun run src/index.ts --all"
+  },
+  "dependencies": {
+    "chalk": "^5.3.0",
+    "cli-table3": "^0.6.5",
+    "commander": "^12.1.0"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}
+

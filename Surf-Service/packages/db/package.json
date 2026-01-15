@@ -1,0 +1,48 @@
+{
+  "name": "@surf/db",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsup src/index.ts src/schema.ts --format esm,cjs --dts -d dist --tsconfig tsconfig.build.json",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:push": "drizzle-kit push",
+    "db:studio": "drizzle-kit studio",
+    "migrate:up": "bun run src/cli/migrate.ts up",
+    "migrate:down": "bun run src/cli/migrate.ts down",
+    "migrate:status": "bun run src/cli/migrate.ts status",
+    "migrate:reset": "bun run src/cli/migrate.ts reset",
+    "seed": "bun run src/cli/seed.ts",
+    "seed:fresh": "bun run src/cli/seed.ts --fresh"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./schema": {
+      "types": "./dist/schema.d.ts",
+      "import": "./dist/schema.js",
+      "require": "./dist/schema.cjs"
+    }
+  },
+  "devDependencies": {
+    "@surf/eslint-config": "workspace:*",
+    "@surf/typescript-config": "workspace:*",
+    "@paralleldrive/cuid2": "^3.0.4",
+    "@types/node": "^25.0.2",
+    "@types/pg": "^8.16.0",
+    "drizzle-kit": "^0.31.8",
+    "tsup": "^8.5.1"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "drizzle-orm": "^0.45.1",
+    "pg": "^8.16.3"
+  }
+}

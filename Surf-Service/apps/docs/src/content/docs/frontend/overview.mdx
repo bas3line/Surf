@@ -1,0 +1,615 @@
+---
+title: Frontend Overview
+description: Deep dive into the Next.js 16 + React 19 frontend application
+order: 1
+---
+
+# Frontend Architecture
+
+The Surf frontend is a **Next.js 16 application** using React 19's concurrent features. This document covers the complete architecture, from routing to real-time video handling.
+
+## Technology Stack
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Next.js | 16.1 | App Router, SSR, Middleware |
+| React | 19.2 | UI Components, Concurrent Features |
+| TypeScript | 5.9 | Type Safety |
+| Tailwind CSS | 4.1 | Styling |
+| React Query | 5.x | Server State Management |
+| Zustand | 5.x | Client State (minimal) |
+| React Hook Form | 7.x | Form Handling |
+| Radix UI | Latest | Accessible Primitives |
+
+---
+
+## Application Structure
+
+```
+apps/web/
+├── app/                      # Next.js App Router
+│   ├── (home)/               # Public marketing pages
+│   │   ├── page.tsx          # Landing page
+│   │   ├── about/            # About us
+│   │   ├── pricing/          # Pricing plans
+│   │   ├── roadmap/          # Product roadmap
+│   │   ├── privacy/          # Privacy policy
+│   │   ├── terms/            # Terms of service
+│   │   └── security/         # Security info
+│   │
+│   ├── (authentication)/     # Auth flows (public)
+│   │   ├── login/            # Email + Google OAuth
+│   │   ├── signup/           # Registration
+│   │   └── verify-email/     # Email verification
+│   │
+│   └── (app)/                # Protected application
+│       └── app/
+│           ├── page.tsx              # Dashboard
+│           ├── call/
+│           │   ├── page.tsx          # Call history
+│           │   └── [id]/
+│           │       ├── page.tsx      # Active call room
+│           │       └── feedback/     # Post-call survey
+│           ├── schedule/             # Meeting scheduling
+│           ├── recordings/           # Recording playback
+│           ├── contacts/             # Contact management
+│           ├── profile/              # User profile
+│           ├── settings/             # App settings
+│           ├── notifications/        # Notification center
+│           ├── analytics/            # Call statistics
+│           ├── ai-notes/             # AI meeting notes
+│           └── focus/                # Do Not Disturb
+│
+├── components/               # React components
+│   ├── call/                 # Call-specific components
+│   ├── rooms/                # In-call features (chat, polls)
+│   ├── ui/                   # Shared UI components
+│   └── ...
+│
+├── hooks/                    # Custom React hooks
+│   ├── useWebRTCClient.ts    # WebRTC SFU connection
+│   ├── useCallContext.ts     # Call state management
+│   └── ...
+│
+├── contexts/                 # React contexts
+│   ├── call-context.tsx      # Call state provider
+│   └── dnd-context.tsx       # Do Not Disturb
+│
+├── lib/                      # Utilities
+│   ├── api-client.tsx        # Axios instance with CSRF
+│   └── QUERIES.ts            # API endpoint definitions
+│
+├── providers/                # App providers
+│   └── session.tsx           # Auth session provider
+│
+└── middleware.ts             # Route protection
+```
+
+---
+
+## Route Protection
+
+The middleware intercepts all requests and enforces authentication:
+
+```typescript
+// middleware.ts
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+const publicRoutes = [
+  '/',
+  '/home',
+  '/login',
+  '/signup',
+  '/about',
+  '/pricing',
+  '/privacy',
+  '/terms',
+  '/security',
+  '/roadmap',
+  '/contact',
+  '/verify-email',
+];
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const sessionToken = request.cookies.get('surf_session');
+
+  // Allow public routes
+  if (publicRoutes.some(route => pathname.startsWith(route))) {
+    return NextResponse.next();
+  }
+
+  // Redirect to login if no session
+  if (!sessionToken && pathname.startsWith('/app')) {
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+};
+```
+
+**Key behaviors:**
+- Public routes bypass authentication
+- Protected routes redirect to `/login` with callback URL
+- API routes (`/api/*`) handled separately
+- Static assets excluded from middleware
+
+---
+
+## Call Room Architecture
+
+The call room is the most complex part of the frontend. Here's how it's structured:
+
+### Component Hierarchy
+
+```
+CallRoom (page.tsx)
+├── CallProvider (context)
+│   ├── useWebRTCClient (hook)
+│   └── useCallState (reducer)
+│
+├── CallPreview (pre-join)
+│   ├── DeviceSelector
+│   ├── VideoPreview
+│   └── JoinButton
+│
+└── ActiveCall (in-call)
+    ├── VideoGrid
+    │   ├── LocalVideo
+    │   └── RemoteVideos[]
+    │
+    ├── MediaControls
+    │   ├── CameraToggle
+    │   ├── MicToggle
+    │   ├── ScreenShareButton
+    │   ├── RecordButton (host only)
+    │   └── LeaveButton
+    │
+    └── ChatSidebar
+        ├── ChatMessages
+        ├── ParticipantsList
+        ├── WhiteboardPanel
+        ├── NotesPanel
+        └── PollsPanel
+```
+
+### State Management
+
+Call state uses a reducer pattern with optimized selectors:
+
+```typescript
+// Call state interface
+interface CallState {
+  // Connection
+  callId: string;
+  joined: boolean;
+  isCreator: boolean;
+  hasAccess: boolean;
+
+  // Devices
+  videoDevices: MediaDeviceInfo[];
+  audioDevices: MediaDeviceInfo[];
+  selectedVideo: string | null;
+  selectedAudio: string | null;
+
+  // Media
+  previewStream: MediaStream | null;
+  screenStream: MediaStream | null;
+  isScreenSharing: boolean;
+  isLocalMicOn: boolean;
+  isLocalCameraOn: boolean;
+
+  // UI
+  isChatOpen: boolean;
+  isParticipantsSidebarOpen: boolean;
+  unreadChatCount: number;
+
+  // Recording
+  isRecording: boolean;
+  recordingStartedAt: Date | null;
+
+  // Room settings
+  waitingRoomEnabled: boolean;
+  waitingUsers: WaitingUser[];
+  isLocked: boolean;
+  accessType: 'open' | 'request';
+
+  // AI
+  aiTranscription: {
+    enabled: boolean;
+    isActive: boolean;
+    isPaused: boolean;
+    startedAt: Date | null;
+  };
+}
+
+// Actions
+type CallAction =
+  | { type: 'SET_JOINED'; payload: boolean }
+  | { type: 'SET_RECORDING'; payload: boolean }
+  | { type: 'ADD_PARTICIPANT'; payload: Participant }
+  | { type: 'REMOVE_PARTICIPANT'; payload: string }
+  | { type: 'SET_DEVICE'; payload: { type: 'video' | 'audio'; deviceId: string } }
+  | { type: 'TOGGLE_MIC' }
+  | { type: 'TOGGLE_CAMERA' }
+  // ... more actions
+```
+
+**Why this pattern?**
+- Predictable state updates
+- Easy debugging (action log)
+- Optimized re-renders via selectors
+- Type-safe action dispatch
+
+---
+
+## WebRTC Implementation
+
+### Connection Flow
+
+```typescript
+// hooks/useWebRTCClient.ts
+export const useWebRTCClient = () => {
+  const wsRef = useRef<WebSocket | null>(null);
+  const pcRef = useRef<RTCPeerConnection | null>(null);
+
+  const connect = async (roomId: string, userId: string) => {
+    // 1. WebSocket to media server
+    const ws = new WebSocket(
+      `${process.env.NEXT_PUBLIC_MEDIA_WS_URL}/ws?user_id=${userId}&room_id=${roomId}`
+    );
+    wsRef.current = ws;
+
+    // 2. Create RTCPeerConnection
+    const pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+      ],
+      bundlePolicy: 'max-bundle',
+      rtcpMuxPolicy: 'require',
+    });
+    pcRef.current = pc;
+
+    // 3. Get local media with constraints
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        width: { ideal: 1280, max: 1920 },
+        height: { ideal: 720, max: 1080 },
+        frameRate: { ideal: 30, max: 30 },
+      },
+      audio: {
+        sampleRate: 48000,
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+    });
+
+    // 4. Add tracks to peer connection
+    stream.getTracks().forEach(track => {
+      pc.addTrack(track, stream);
+    });
+
+    // 5. Handle incoming tracks (other participants)
+    pc.ontrack = (event) => {
+      const [remoteStream] = event.streams;
+      setRemoteStreams(prev => [...prev, {
+        odp: event.track.id,
+        stream: remoteStream,
+      }]);
+    };
+
+    // 6. Handle ICE candidates
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        ws.send(JSON.stringify({
+          type: 'ice_candidate',
+          candidate: event.candidate,
+        }));
+      }
+    };
+
+    // 7. Handle signaling messages
+    ws.onmessage = async (event) => {
+      const msg = JSON.parse(event.data);
+
+      switch (msg.type) {
+        case 'room_info':
+          // Initial room state
+          break;
+
+        case 'answer':
+          await pc.setRemoteDescription({
+            type: 'answer',
+            sdp: msg.sdp,
+          });
+          break;
+
+        case 'ice_candidate':
+          await pc.addIceCandidate(msg.candidate);
+          break;
+
+        case 'participant_joined':
+          // New participant notification
+          break;
+
+        case 'participant_left':
+          // Remove participant's stream
+          break;
+
+        case 'track_added':
+          // New track from existing participant
+          break;
+      }
+    };
+
+    // 8. Create and send offer
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    ws.send(JSON.stringify({
+      type: 'offer',
+      sdp: offer.sdp,
+    }));
+  };
+
+  return {
+    connect,
+    disconnect,
+    toggleAudio,
+    toggleVideo,
+    startScreenShare,
+    stopScreenShare,
+    // ... more methods
+  };
+};
+```
+
+### Media Constraints
+
+| Property | Video | Audio |
+|----------|-------|-------|
+| Resolution | 1280x720 (ideal), 1920x1080 (max) | N/A |
+| Frame Rate | 30fps | N/A |
+| Sample Rate | N/A | 48kHz |
+| Channels | N/A | Mono |
+| Echo Cancellation | N/A | Enabled |
+| Noise Suppression | N/A | Enabled |
+| Auto Gain | N/A | Enabled |
+
+### Screen Sharing
+
+```typescript
+const startScreenShare = async () => {
+  const screenStream = await navigator.mediaDevices.getDisplayMedia({
+    video: {
+      width: { ideal: 2560, max: 2560 },
+      height: { ideal: 1440, max: 1440 },
+      frameRate: { ideal: 60, max: 60 },
+    },
+    audio: false, // Screen audio not supported consistently
+  });
+
+  // Replace video track in peer connection
+  const screenTrack = screenStream.getVideoTracks()[0];
+  const sender = pcRef.current
+    ?.getSenders()
+    .find(s => s.track?.kind === 'video');
+
+  if (sender) {
+    await sender.replaceTrack(screenTrack);
+  }
+
+  // Handle user stopping share via browser UI
+  screenTrack.onended = () => {
+    stopScreenShare();
+  };
+};
+```
+
+---
+
+## API Communication
+
+### API Client Setup
+
+```typescript
+// lib/api-client.tsx
+import axios from 'axios';
+
+export const api = axios.create({
+  baseURL: `${process.env.NEXT_PUBLIC_BACKEND_URL}/api`,
+  withCredentials: true, // Send cookies
+});
+
+// Add CSRF token to mutations
+api.interceptors.request.use((config) => {
+  if (['post', 'put', 'patch', 'delete'].includes(config.method || '')) {
+    const csrfToken = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('csrf_token='))
+      ?.split('=')[1];
+
+    if (csrfToken) {
+      config.headers['X-CSRF-Token'] = csrfToken;
+    }
+  }
+  return config;
+});
+```
+
+### Query Definitions
+
+```typescript
+// lib/QUERIES.ts
+export const QUERIES = {
+  // Calls
+  createCall: '/calls/create',
+  getCall: (id: string) => `/calls/${id}`,
+  getParticipatedCalls: '/calls/participated',
+  recordParticipation: '/calls/record-participation',
+  recordLeave: '/calls/record-leave',
+  endCall: (id: string) => `/calls/${id}/end`,
+  lockCall: (id: string) => `/calls/${id}/lock`,
+  unlockCall: (id: string) => `/calls/${id}/unlock`,
+
+  // Recording
+  startRecording: (callId: string) => `/recording/start/${callId}`,
+  stopRecording: (callId: string) => `/recording/stop/${callId}`,
+
+  // Contacts
+  getContacts: '/contacts',
+  inviteContact: '/contacts/invite',
+
+  // Schedule
+  createScheduledMeeting: '/schedule/create',
+  getScheduledMeetings: '/schedule',
+  getScheduledMeeting: (id: string) => `/schedule/${id}`,
+
+  // Analytics
+  getDashboard: '/analytics/dashboard',
+  getStats: '/analytics/stats',
+
+  // ... more endpoints
+};
+```
+
+---
+
+## In-Call Features
+
+### Chat
+
+Real-time chat using the existing WebSocket connection:
+
+```typescript
+// Send message
+ws.send(JSON.stringify({
+  type: 'chat_message',
+  content: 'Hello everyone!',
+  timestamp: Date.now(),
+}));
+
+// Receive message
+case 'chat_message':
+  addMessage({
+    id: msg.id,
+    userId: msg.userId,
+    content: msg.content,
+    timestamp: msg.timestamp,
+  });
+  break;
+```
+
+### Reactions
+
+Emoji reactions broadcast to all participants:
+
+```typescript
+const sendReaction = (emoji: string) => {
+  ws.send(JSON.stringify({
+    type: 'reaction',
+    emoji, // 'thumbs_up', 'heart', 'clap', 'laugh', 'raise_hand'
+  }));
+};
+```
+
+### Polls
+
+Live polls created by host:
+
+```typescript
+// Create poll
+await api.post('/polls/create', {
+  callId,
+  question: 'Should we extend the meeting?',
+  options: ['Yes', 'No', 'Maybe'],
+});
+
+// Vote
+await api.post(`/polls/${pollId}/vote`, {
+  optionIndex: 0,
+});
+```
+
+### Whiteboard
+
+Collaborative whiteboard with real-time sync:
+
+```typescript
+// Broadcast drawing
+ws.send(JSON.stringify({
+  type: 'whiteboard_draw',
+  element: {
+    type: 'path',
+    points: [[x1, y1], [x2, y2], ...],
+    color: '#000000',
+    width: 2,
+  },
+}));
+```
+
+---
+
+## Performance Optimizations
+
+### React Query Caching
+
+```typescript
+// Stale-while-revalidate for call list
+const { data: calls } = useQuery({
+  queryKey: ['calls', 'participated'],
+  queryFn: () => api.get(QUERIES.getParticipatedCalls),
+  staleTime: 30_000, // 30 seconds
+  gcTime: 5 * 60_000, // 5 minutes
+});
+```
+
+### Optimistic Updates
+
+```typescript
+const toggleMic = useMutation({
+  mutationFn: () => api.post(`/calls/${callId}/toggle-mute`),
+  onMutate: async () => {
+    // Immediately update UI
+    dispatch({ type: 'TOGGLE_MIC' });
+  },
+  onError: () => {
+    // Revert on failure
+    dispatch({ type: 'TOGGLE_MIC' });
+  },
+});
+```
+
+### Selective Re-renders
+
+```typescript
+// Only re-render when specific state changes
+const isRecording = useCallSelector(state => state.isRecording);
+const participantCount = useCallSelector(state => state.participants.length);
+
+// These components won't re-render on unrelated state changes
+```
+
+---
+
+## Environment Variables
+
+```bash
+# Required
+NEXT_PUBLIC_BACKEND_URL=http://localhost:1284
+NEXT_PUBLIC_MEDIA_WS_URL=ws://localhost:9091
+
+# Optional
+NEXT_PUBLIC_GOOGLE_MAPS_KEY=...
+NEXT_PUBLIC_SENTRY_DSN=...
+```

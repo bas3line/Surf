@@ -1,0 +1,41 @@
+---
+interface Props {
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+  path: string;
+  auth?: boolean;
+}
+
+const { method, path, auth = true } = Astro.props;
+
+const methodClass = {
+  GET: "method-get",
+  POST: "method-post",
+  PATCH: "method-patch",
+  PUT: "method-put",
+  DELETE: "method-delete",
+}[method];
+---
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3 flex-wrap">
+    <span class:list={["method-badge", methodClass]}>
+      {method}
+    </span>
+    <code class="text-sm font-mono text-foreground break-all flex-1">{path}</code>
+    {auth && (
+      <span class="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-3 h-3">
+          <path fill-rule="evenodd" d="M10 1a4.5 4.5 0 0 0-4.5 4.5V9H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-.5V5.5A4.5 4.5 0 0 0 10 1Zm3 8V5.5a3 3 0 1 0-6 0V9h6Z" clip-rule="evenodd" />
+        </svg>
+        Auth
+      </span>
+    )}
+  </div>
+  <div class="mt-3 text-sm text-muted-foreground">
+    <slot />
+  </div>
+</div>
+
+
+
+

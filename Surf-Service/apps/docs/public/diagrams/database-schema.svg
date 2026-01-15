@@ -1,0 +1,397 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1100" style="background:#0a0a0a">
+  <defs>
+    <marker id="fk" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+      <circle cx="4" cy="4" r="3" fill="#888"/>
+    </marker>
+    <marker id="fk-end" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+      <polygon points="0 0, 10 5, 0 10" fill="#888"/>
+    </marker>
+    <linearGradient id="table-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1a1a2e;stop-opacity:1"/>
+      <stop offset="100%" style="stop-color:#0f0f1a;stop-opacity:1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Title -->
+  <text x="800" y="45" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="28" font-weight="bold">Database Schema</text>
+  <text x="800" y="75" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="14">PostgreSQL + Drizzle ORM | All Tables and Relationships</text>
+
+  <!-- Legend -->
+  <rect x="1350" y="95" width="220" height="100" rx="8" fill="#111" stroke="#333" stroke-width="1"/>
+  <text x="1370" y="120" fill="#fff" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Legend</text>
+  <rect x="1370" y="135" width="12" height="12" fill="#22c55e"/>
+  <text x="1390" y="145" fill="#888" font-family="ui-monospace, monospace" font-size="10">Primary Key</text>
+  <rect x="1370" y="155" width="12" height="12" fill="#3b82f6"/>
+  <text x="1390" y="165" fill="#888" font-family="ui-monospace, monospace" font-size="10">Foreign Key</text>
+  <rect x="1370" y="175" width="12" height="12" fill="#f97316"/>
+  <text x="1390" y="185" fill="#888" font-family="ui-monospace, monospace" font-size="10">Indexed Column</text>
+
+  <!-- USERS TABLE -->
+  <rect x="50" y="110" width="280" height="220" rx="12" fill="url(#table-grad)" stroke="#22c55e" stroke-width="2"/>
+  <rect x="50" y="110" width="280" height="35" rx="12" fill="#22c55e"/>
+  <rect x="50" y="130" width="280" height="15" fill="#22c55e"/>
+  <text x="190" y="133" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">users</text>
+
+  <text x="70" y="165" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="200" y="165" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="70" y="185" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">email</text>
+  <text x="200" y="185" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar unique idx</text>
+
+  <text x="70" y="205" fill="#888" font-family="ui-monospace, monospace" font-size="11">name</text>
+  <text x="200" y="205" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(255)</text>
+
+  <text x="70" y="225" fill="#888" font-family="ui-monospace, monospace" font-size="11">emailVerified</text>
+  <text x="200" y="225" fill="#666" font-family="ui-monospace, monospace" font-size="10">boolean</text>
+
+  <text x="70" y="245" fill="#888" font-family="ui-monospace, monospace" font-size="11">image</text>
+  <text x="200" y="245" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <text x="70" y="265" fill="#888" font-family="ui-monospace, monospace" font-size="11">passwordHash</text>
+  <text x="200" y="265" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <text x="70" y="285" fill="#888" font-family="ui-monospace, monospace" font-size="11">createdAt</text>
+  <text x="200" y="285" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <text x="70" y="305" fill="#888" font-family="ui-monospace, monospace" font-size="11">updatedAt</text>
+  <text x="200" y="305" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <!-- SESSIONS TABLE -->
+  <rect x="50" y="360" width="280" height="180" rx="12" fill="url(#table-grad)" stroke="#a855f7" stroke-width="2"/>
+  <rect x="50" y="360" width="280" height="35" rx="12" fill="#a855f7"/>
+  <rect x="50" y="380" width="280" height="15" fill="#a855f7"/>
+  <text x="190" y="383" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">sessions</text>
+
+  <text x="70" y="415" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="200" y="415" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="70" y="435" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">userId</text>
+  <text x="200" y="435" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="70" y="455" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">token</text>
+  <text x="200" y="455" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar unique idx</text>
+
+  <text x="70" y="475" fill="#888" font-family="ui-monospace, monospace" font-size="11">expiresAt</text>
+  <text x="200" y="475" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <text x="70" y="495" fill="#888" font-family="ui-monospace, monospace" font-size="11">ipAddress</text>
+  <text x="200" y="495" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar nullable</text>
+
+  <text x="70" y="515" fill="#888" font-family="ui-monospace, monospace" font-size="11">userAgent</text>
+  <text x="200" y="515" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <!-- FK line: sessions → users -->
+  <path d="M 190 360 L 190 330" stroke="#888" stroke-width="1.5" marker-start="url(#fk)" marker-end="url(#fk-end)"/>
+
+  <!-- ACCOUNTS TABLE (OAuth) -->
+  <rect x="50" y="570" width="280" height="200" rx="12" fill="url(#table-grad)" stroke="#ea4335" stroke-width="2"/>
+  <rect x="50" y="570" width="280" height="35" rx="12" fill="#ea4335"/>
+  <rect x="50" y="590" width="280" height="15" fill="#ea4335"/>
+  <text x="190" y="593" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">accounts</text>
+
+  <text x="70" y="625" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="200" y="625" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="70" y="645" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">userId</text>
+  <text x="200" y="645" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="70" y="665" fill="#888" font-family="ui-monospace, monospace" font-size="11">provider</text>
+  <text x="200" y="665" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar (google)</text>
+
+  <text x="70" y="685" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">providerId</text>
+  <text x="200" y="685" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar idx</text>
+
+  <text x="70" y="705" fill="#888" font-family="ui-monospace, monospace" font-size="11">accessToken</text>
+  <text x="200" y="705" fill="#666" font-family="ui-monospace, monospace" font-size="10">text</text>
+
+  <text x="70" y="725" fill="#888" font-family="ui-monospace, monospace" font-size="11">refreshToken</text>
+  <text x="200" y="725" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <text x="70" y="745" fill="#888" font-family="ui-monospace, monospace" font-size="11">expiresAt</text>
+  <text x="200" y="745" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <!-- FK line: accounts → users -->
+  <path d="M 60 570 L 60 330 L 60 330" stroke="#888" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <circle cx="60" cy="570" r="4" fill="#888"/>
+  <circle cx="60" cy="330" r="4" fill="#888"/>
+
+  <!-- CALLS TABLE -->
+  <rect x="400" y="110" width="300" height="280" rx="12" fill="url(#table-grad)" stroke="#3b82f6" stroke-width="2"/>
+  <rect x="400" y="110" width="300" height="35" rx="12" fill="#3b82f6"/>
+  <rect x="400" y="130" width="300" height="15" fill="#3b82f6"/>
+  <text x="550" y="133" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">calls</text>
+
+  <text x="420" y="165" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="560" y="165" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="420" y="185" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">creatorId</text>
+  <text x="560" y="185" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="420" y="205" fill="#888" font-family="ui-monospace, monospace" font-size="11">name</text>
+  <text x="560" y="205" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(255) nullable</text>
+
+  <text x="420" y="225" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">status</text>
+  <text x="560" y="225" fill="#666" font-family="ui-monospace, monospace" font-size="10">enum idx (active|ended)</text>
+
+  <text x="420" y="245" fill="#888" font-family="ui-monospace, monospace" font-size="11">accessType</text>
+  <text x="560" y="245" fill="#666" font-family="ui-monospace, monospace" font-size="10">enum (open|request)</text>
+
+  <text x="420" y="265" fill="#888" font-family="ui-monospace, monospace" font-size="11">isLocked</text>
+  <text x="560" y="265" fill="#666" font-family="ui-monospace, monospace" font-size="10">boolean default false</text>
+
+  <text x="420" y="285" fill="#888" font-family="ui-monospace, monospace" font-size="11">waitingRoomEnabled</text>
+  <text x="560" y="285" fill="#666" font-family="ui-monospace, monospace" font-size="10">boolean</text>
+
+  <text x="420" y="305" fill="#888" font-family="ui-monospace, monospace" font-size="11">transcriptionEnabled</text>
+  <text x="560" y="305" fill="#666" font-family="ui-monospace, monospace" font-size="10">boolean</text>
+
+  <text x="420" y="325" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">createdAt</text>
+  <text x="560" y="325" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp idx</text>
+
+  <text x="420" y="345" fill="#888" font-family="ui-monospace, monospace" font-size="11">endedAt</text>
+  <text x="560" y="345" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp nullable</text>
+
+  <text x="420" y="365" fill="#888" font-family="ui-monospace, monospace" font-size="11">duration</text>
+  <text x="560" y="365" fill="#666" font-family="ui-monospace, monospace" font-size="10">integer nullable</text>
+
+  <!-- FK line: calls → users -->
+  <path d="M 400 185 L 330 185" stroke="#888" stroke-width="1.5" marker-start="url(#fk)" marker-end="url(#fk-end)"/>
+
+  <!-- CALL_PARTICIPANTS TABLE -->
+  <rect x="400" y="420" width="300" height="180" rx="12" fill="url(#table-grad)" stroke="#06b6d4" stroke-width="2"/>
+  <rect x="400" y="420" width="300" height="35" rx="12" fill="#06b6d4"/>
+  <rect x="400" y="440" width="300" height="15" fill="#06b6d4"/>
+  <text x="550" y="443" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">call_participants</text>
+
+  <text x="420" y="475" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="560" y="475" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="420" y="495" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">callId</text>
+  <text x="560" y="495" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → calls idx</text>
+
+  <text x="420" y="515" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">userId</text>
+  <text x="560" y="515" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users idx</text>
+
+  <text x="420" y="535" fill="#888" font-family="ui-monospace, monospace" font-size="11">joinedAt</text>
+  <text x="560" y="535" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <text x="420" y="555" fill="#888" font-family="ui-monospace, monospace" font-size="11">leftAt</text>
+  <text x="560" y="555" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp nullable</text>
+
+  <text x="420" y="575" fill="#888" font-family="ui-monospace, monospace" font-size="11">role</text>
+  <text x="560" y="575" fill="#666" font-family="ui-monospace, monospace" font-size="10">enum (host|participant)</text>
+
+  <!-- FK lines for call_participants -->
+  <path d="M 550 420 L 550 390" stroke="#888" stroke-width="1.5" marker-start="url(#fk)" marker-end="url(#fk-end)"/>
+  <path d="M 400 515 L 330 515 L 330 220" stroke="#888" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- RECORDINGS TABLE -->
+  <rect x="770" y="110" width="280" height="240" rx="12" fill="url(#table-grad)" stroke="#ef4444" stroke-width="2"/>
+  <rect x="770" y="110" width="280" height="35" rx="12" fill="#ef4444"/>
+  <rect x="770" y="130" width="280" height="15" fill="#ef4444"/>
+  <text x="910" y="133" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">recordings</text>
+
+  <text x="790" y="165" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="920" y="165" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="790" y="185" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">callId</text>
+  <text x="920" y="185" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → calls idx</text>
+
+  <text x="790" y="205" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">creatorId</text>
+  <text x="920" y="205" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="790" y="225" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">status</text>
+  <text x="920" y="225" fill="#666" font-family="ui-monospace, monospace" font-size="10">enum idx</text>
+
+  <text x="790" y="245" fill="#888" font-family="ui-monospace, monospace" font-size="11">storageUrl</text>
+  <text x="920" y="245" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <text x="790" y="265" fill="#888" font-family="ui-monospace, monospace" font-size="11">duration</text>
+  <text x="920" y="265" fill="#666" font-family="ui-monospace, monospace" font-size="10">integer nullable</text>
+
+  <text x="790" y="285" fill="#888" font-family="ui-monospace, monospace" font-size="11">fileSize</text>
+  <text x="920" y="285" fill="#666" font-family="ui-monospace, monospace" font-size="10">bigint nullable</text>
+
+  <text x="790" y="305" fill="#888" font-family="ui-monospace, monospace" font-size="11">thumbnailUrl</text>
+  <text x="920" y="305" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <text x="790" y="325" fill="#888" font-family="ui-monospace, monospace" font-size="11">startedAt</text>
+  <text x="920" y="325" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <!-- FK line: recordings → calls -->
+  <path d="M 770 185 L 700 185" stroke="#888" stroke-width="1.5" marker-start="url(#fk)" marker-end="url(#fk-end)"/>
+
+  <!-- TRANSCRIPTS TABLE -->
+  <rect x="770" y="380" width="280" height="180" rx="12" fill="url(#table-grad)" stroke="#a855f7" stroke-width="2"/>
+  <rect x="770" y="380" width="280" height="35" rx="12" fill="#a855f7"/>
+  <rect x="770" y="400" width="280" height="15" fill="#a855f7"/>
+  <text x="910" y="403" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">transcripts</text>
+
+  <text x="790" y="435" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="920" y="435" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="790" y="455" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">callId</text>
+  <text x="920" y="455" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → calls unique</text>
+
+  <text x="790" y="475" fill="#888" font-family="ui-monospace, monospace" font-size="11">segments</text>
+  <text x="920" y="475" fill="#666" font-family="ui-monospace, monospace" font-size="10">jsonb</text>
+
+  <text x="790" y="495" fill="#888" font-family="ui-monospace, monospace" font-size="11">fullText</text>
+  <text x="920" y="495" fill="#666" font-family="ui-monospace, monospace" font-size="10">text</text>
+
+  <text x="790" y="515" fill="#888" font-family="ui-monospace, monospace" font-size="11">language</text>
+  <text x="920" y="515" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(10)</text>
+
+  <text x="790" y="535" fill="#888" font-family="ui-monospace, monospace" font-size="11">generatedAt</text>
+  <text x="920" y="535" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <!-- SCHEDULED_MEETINGS TABLE -->
+  <rect x="1120" y="110" width="280" height="220" rx="12" fill="url(#table-grad)" stroke="#f97316" stroke-width="2"/>
+  <rect x="1120" y="110" width="280" height="35" rx="12" fill="#f97316"/>
+  <rect x="1120" y="130" width="280" height="15" fill="#f97316"/>
+  <text x="1260" y="133" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">scheduled_meetings</text>
+
+  <text x="1140" y="165" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="1270" y="165" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="1140" y="185" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">creatorId</text>
+  <text x="1270" y="185" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="1140" y="205" fill="#888" font-family="ui-monospace, monospace" font-size="11">title</text>
+  <text x="1270" y="205" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(255)</text>
+
+  <text x="1140" y="225" fill="#888" font-family="ui-monospace, monospace" font-size="11">description</text>
+  <text x="1270" y="225" fill="#666" font-family="ui-monospace, monospace" font-size="10">text nullable</text>
+
+  <text x="1140" y="245" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">scheduledFor</text>
+  <text x="1270" y="245" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp idx</text>
+
+  <text x="1140" y="265" fill="#888" font-family="ui-monospace, monospace" font-size="11">duration</text>
+  <text x="1270" y="265" fill="#666" font-family="ui-monospace, monospace" font-size="10">integer (minutes)</text>
+
+  <text x="1140" y="285" fill="#888" font-family="ui-monospace, monospace" font-size="11">timezone</text>
+  <text x="1270" y="285" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(50)</text>
+
+  <text x="1140" y="305" fill="#888" font-family="ui-monospace, monospace" font-size="11">recurring</text>
+  <text x="1270" y="305" fill="#666" font-family="ui-monospace, monospace" font-size="10">jsonb nullable</text>
+
+  <!-- CONTACTS TABLE -->
+  <rect x="1120" y="360" width="280" height="160" rx="12" fill="url(#table-grad)" stroke="#22c55e" stroke-width="2"/>
+  <rect x="1120" y="360" width="280" height="35" rx="12" fill="#22c55e"/>
+  <rect x="1120" y="380" width="280" height="15" fill="#22c55e"/>
+  <text x="1260" y="383" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">contacts</text>
+
+  <text x="1140" y="415" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="1270" y="415" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="1140" y="435" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">userId</text>
+  <text x="1270" y="435" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users idx</text>
+
+  <text x="1140" y="455" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">contactId</text>
+  <text x="1270" y="455" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="1140" y="475" fill="#888" font-family="ui-monospace, monospace" font-size="11">nickname</text>
+  <text x="1270" y="475" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar nullable</text>
+
+  <text x="1140" y="495" fill="#888" font-family="ui-monospace, monospace" font-size="11">createdAt</text>
+  <text x="1270" y="495" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <!-- NOTIFICATIONS TABLE -->
+  <rect x="400" y="630" width="300" height="180" rx="12" fill="url(#table-grad)" stroke="#eab308" stroke-width="2"/>
+  <rect x="400" y="630" width="300" height="35" rx="12" fill="#eab308"/>
+  <rect x="400" y="650" width="300" height="15" fill="#eab308"/>
+  <text x="550" y="653" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">notifications</text>
+
+  <text x="420" y="685" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="560" y="685" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="420" y="705" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">userId</text>
+  <text x="560" y="705" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users idx</text>
+
+  <text x="420" y="725" fill="#888" font-family="ui-monospace, monospace" font-size="11">type</text>
+  <text x="560" y="725" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar</text>
+
+  <text x="420" y="745" fill="#888" font-family="ui-monospace, monospace" font-size="11">data</text>
+  <text x="560" y="745" fill="#666" font-family="ui-monospace, monospace" font-size="10">jsonb</text>
+
+  <text x="420" y="765" fill="#888" font-family="ui-monospace, monospace" font-size="11">read</text>
+  <text x="560" y="765" fill="#666" font-family="ui-monospace, monospace" font-size="10">boolean default false</text>
+
+  <text x="420" y="785" fill="#888" font-family="ui-monospace, monospace" font-size="11">createdAt</text>
+  <text x="560" y="785" fill="#666" font-family="ui-monospace, monospace" font-size="10">timestamp</text>
+
+  <!-- CALL_INVITATIONS TABLE -->
+  <rect x="770" y="590" width="280" height="180" rx="12" fill="url(#table-grad)" stroke="#06b6d4" stroke-width="2"/>
+  <rect x="770" y="590" width="280" height="35" rx="12" fill="#06b6d4"/>
+  <rect x="770" y="610" width="280" height="15" fill="#06b6d4"/>
+  <text x="910" y="613" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">call_invitations</text>
+
+  <text x="790" y="645" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="920" y="645" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="790" y="665" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">callId</text>
+  <text x="920" y="665" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → calls</text>
+
+  <text x="790" y="685" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">inviterId</text>
+  <text x="920" y="685" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users</text>
+
+  <text x="790" y="705" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">inviteeId</text>
+  <text x="920" y="705" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users nullable</text>
+
+  <text x="790" y="725" fill="#888" font-family="ui-monospace, monospace" font-size="11">inviteeEmail</text>
+  <text x="920" y="725" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar</text>
+
+  <text x="790" y="745" fill="#888" font-family="ui-monospace, monospace" font-size="11">status</text>
+  <text x="920" y="745" fill="#666" font-family="ui-monospace, monospace" font-size="10">enum (pending|accepted)</text>
+
+  <!-- USER_SETTINGS TABLE -->
+  <rect x="1120" y="550" width="280" height="200" rx="12" fill="url(#table-grad)" stroke="#a855f7" stroke-width="2"/>
+  <rect x="1120" y="550" width="280" height="35" rx="12" fill="#a855f7"/>
+  <rect x="1120" y="570" width="280" height="15" fill="#a855f7"/>
+  <text x="1260" y="573" text-anchor="middle" fill="#000" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">user_settings</text>
+
+  <text x="1140" y="605" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">id</text>
+  <text x="1270" y="605" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar(36) PK</text>
+
+  <text x="1140" y="625" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">userId</text>
+  <text x="1270" y="625" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar FK → users unique</text>
+
+  <text x="1140" y="645" fill="#888" font-family="ui-monospace, monospace" font-size="11">theme</text>
+  <text x="1270" y="645" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar default 'system'</text>
+
+  <text x="1140" y="665" fill="#888" font-family="ui-monospace, monospace" font-size="11">language</text>
+  <text x="1270" y="665" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar default 'en'</text>
+
+  <text x="1140" y="685" fill="#888" font-family="ui-monospace, monospace" font-size="11">notifications</text>
+  <text x="1270" y="685" fill="#666" font-family="ui-monospace, monospace" font-size="10">jsonb</text>
+
+  <text x="1140" y="705" fill="#888" font-family="ui-monospace, monospace" font-size="11">defaultCamera</text>
+  <text x="1270" y="705" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar nullable</text>
+
+  <text x="1140" y="725" fill="#888" font-family="ui-monospace, monospace" font-size="11">defaultMic</text>
+  <text x="1270" y="725" fill="#666" font-family="ui-monospace, monospace" font-size="10">varchar nullable</text>
+
+  <!-- Index info -->
+  <rect x="50" y="830" width="700" height="80" rx="8" fill="#111" stroke="#f97316" stroke-width="1"/>
+  <text x="70" y="855" fill="#f97316" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Composite Indexes</text>
+  <text x="70" y="880" fill="#888" font-family="ui-monospace, monospace" font-size="10">call_participants: (callId, userId) UNIQUE - prevents duplicate joins</text>
+  <text x="70" y="900" fill="#888" font-family="ui-monospace, monospace" font-size="10">contacts: (userId, contactId) UNIQUE - prevents duplicate contacts</text>
+
+  <!-- Cascade info -->
+  <rect x="800" y="830" width="600" height="80" rx="8" fill="#111" stroke="#ef4444" stroke-width="1"/>
+  <text x="820" y="855" fill="#ef4444" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">Cascade Deletes</text>
+  <text x="820" y="880" fill="#888" font-family="ui-monospace, monospace" font-size="10">User deletion → cascades to sessions, accounts, contacts, settings</text>
+  <text x="820" y="900" fill="#888" font-family="ui-monospace, monospace" font-size="10">Call deletion → cascades to participants, recordings, transcripts, invitations</text>
+
+  <!-- Stats -->
+  <rect x="50" y="940" width="1350" height="60" rx="8" fill="#0d1f1f" stroke="#06b6d4" stroke-width="1"/>
+  <text x="80" y="975" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">11 Tables</text>
+  <text x="230" y="975" fill="#888" font-family="ui-monospace, monospace" font-size="12">|</text>
+  <text x="270" y="975" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">~85 Columns</text>
+  <text x="440" y="975" fill="#888" font-family="ui-monospace, monospace" font-size="12">|</text>
+  <text x="480" y="975" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">15 Foreign Keys</text>
+  <text x="680" y="975" fill="#888" font-family="ui-monospace, monospace" font-size="12">|</text>
+  <text x="720" y="975" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">20+ Indexes</text>
+  <text x="890" y="975" fill="#888" font-family="ui-monospace, monospace" font-size="12">|</text>
+  <text x="930" y="975" fill="#888" font-family="ui-monospace, monospace" font-size="12">Drizzle ORM + PostgreSQL 16</text>
+</svg>

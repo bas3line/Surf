@@ -1,0 +1,109 @@
+---
+import Container from "@/components/Container.astro";
+import Layout from "@/layouts/Layout.astro";
+---
+
+<Layout title="Documentation" description="Surf Meet API and Architecture Documentation">
+  <div class="border-t border-dashed">
+    <div class="sm:w-[calc(100%-100px)] sm:border-x mx-auto sm:border-dashed bg-background">
+      <Container>
+        <div class="py-20 sm:py-24 lg:py-28">
+          <header class="mb-12">
+            <h1 class="font-medium font-serif text-3xl sm:text-4xl md:text-5xl leading-[1.1] mb-4">
+              Surf Meet Documentation
+            </h1>
+            <p class="text-lg text-muted-foreground max-w-2xl">
+              Complete API reference, architecture guides, and package documentation for the Surf Meet video conferencing platform.
+            </p>
+          </header>
+
+          <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <a href="/api/calls" class="group block p-6 border border-dashed rounded-lg hover:border-accent/50 transition-colors">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="p-2 rounded-lg bg-accent/10 text-accent">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" />
+                  </svg>
+                </div>
+                <h2 class="font-serif font-medium text-lg group-hover:text-accent transition-colors">API Reference</h2>
+              </div>
+              <p class="text-sm text-muted-foreground">
+                Complete REST API documentation for calls, chat, recording, scheduling, and more.
+              </p>
+            </a>
+
+            <a href="/media/overview" class="group block p-6 border border-dashed rounded-lg hover:border-accent/50 transition-colors">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="p-2 rounded-lg bg-accent/10 text-accent">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z" />
+                  </svg>
+                </div>
+                <h2 class="font-serif font-medium text-lg group-hover:text-accent transition-colors">Surf Media</h2>
+              </div>
+              <p class="text-sm text-muted-foreground">
+                Rust-based SFU media server with WebRTC signaling, recording, and real-time transcription.
+              </p>
+            </a>
+
+            <a href="/packages/overview" class="group block p-6 border border-dashed rounded-lg hover:border-accent/50 transition-colors">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="p-2 rounded-lg bg-accent/10 text-accent">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m21 7.5-9-5.25L3 7.5m18 0-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+                  </svg>
+                </div>
+                <h2 class="font-serif font-medium text-lg group-hover:text-accent transition-colors">Packages</h2>
+              </div>
+              <p class="text-sm text-muted-foreground">
+                Internal monorepo packages: auth, database, cache, NATS messaging, and more.
+              </p>
+            </a>
+
+            <a href="/architecture" class="group block p-6 border border-dashed rounded-lg hover:border-accent/50 transition-colors">
+              <div class="flex items-center gap-3 mb-3">
+                <div class="p-2 rounded-lg bg-accent/10 text-accent">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 0 1-3-3m3 3a3 3 0 1 0 0 6h13.5a3 3 0 1 0 0-6m-16.5-3a3 3 0 0 1 3-3h13.5a3 3 0 0 1 3 3m-19.5 0a4.5 4.5 0 0 1 .9-2.7L5.737 5.1a3.375 3.375 0 0 1 2.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 0 1 .9 2.7m0 0a3 3 0 0 1-3 3m0 3h.008v.008h-.008v-.008Zm0-6h.008v.008h-.008v-.008Zm-3 6h.008v.008h-.008v-.008Zm0-6h.008v.008h-.008v-.008Z" />
+                  </svg>
+                </div>
+                <h2 class="font-serif font-medium text-lg group-hover:text-accent transition-colors">Architecture</h2>
+              </div>
+              <p class="text-sm text-muted-foreground">
+                System architecture overview showing how all services connect and communicate.
+              </p>
+            </a>
+          </div>
+
+          <section class="mt-16">
+            <h2 class="font-serif font-medium text-2xl mb-6">Quick Links</h2>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <a href="/api/auth" class="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono">
+                <span class="text-accent">→</span> Authentication & Sessions
+              </a>
+              <a href="/api/calls" class="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono">
+                <span class="text-accent">→</span> Call Management
+              </a>
+              <a href="/media/websocket" class="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono">
+                <span class="text-accent">→</span> WebSocket Signaling
+              </a>
+              <a href="/api/recording" class="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono">
+                <span class="text-accent">→</span> Recording API
+              </a>
+              <a href="/packages/db" class="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono">
+                <span class="text-accent">→</span> Database Schema
+              </a>
+              <a href="/packages/nats" class="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors font-mono">
+                <span class="text-accent">→</span> NATS Messaging
+              </a>
+            </div>
+          </section>
+        </div>
+      </Container>
+    </div>
+  </div>
+</Layout>
+
+
+
+

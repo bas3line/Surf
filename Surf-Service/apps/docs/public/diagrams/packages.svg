@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" style="background:#0a0a0a">
+  <defs>
+    <marker id="dep" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <polygon points="0 0, 8 3, 0 6" fill="#555"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="600" y="40" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="24" font-weight="bold">Surf Monorepo Package Architecture</text>
+  <text x="600" y="65" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="12">22 packages powering the platform</text>
+
+  <!-- Applications Layer -->
+  <rect x="50" y="90" width="1100" height="100" rx="12" fill="#1a1a2e" stroke="#3b82f6" stroke-width="2"/>
+  <text x="80" y="115" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">APPLICATIONS</text>
+
+  <rect x="80" y="130" width="120" height="45" rx="6" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+  <text x="140" y="150" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">apps/web</text>
+  <text x="140" y="168" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Next.js 16</text>
+
+  <rect x="220" y="130" width="120" height="45" rx="6" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+  <text x="280" y="150" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">apps/api</text>
+  <text x="280" y="168" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Hono + Bun</text>
+
+  <rect x="360" y="130" width="120" height="45" rx="6" fill="#0f172a" stroke="#3b82f6" stroke-width="1"/>
+  <text x="420" y="150" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">apps/docs</text>
+  <text x="420" y="168" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="9">Astro</text>
+
+  <!-- Core Services Layer -->
+  <rect x="50" y="210" width="1100" height="120" rx="12" fill="#1a2e1a" stroke="#22c55e" stroke-width="2"/>
+  <text x="80" y="235" fill="#22c55e" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">CORE SERVICES</text>
+
+  <rect x="80" y="250" width="95" height="65" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="127" y="272" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">auth</text>
+  <text x="127" y="290" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Better Auth</text>
+  <text x="127" y="305" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Sessions, OAuth</text>
+
+  <rect x="190" y="250" width="95" height="65" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="237" y="272" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">db</text>
+  <text x="237" y="290" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Drizzle ORM</text>
+  <text x="237" y="305" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">PostgreSQL</text>
+
+  <rect x="300" y="250" width="95" height="65" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="347" y="272" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">cache</text>
+  <text x="347" y="290" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Redis/ioredis</text>
+  <text x="347" y="305" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">2-tier, Locks</text>
+
+  <rect x="410" y="250" width="95" height="65" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="457" y="272" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">nats</text>
+  <text x="457" y="290" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Event Bus</text>
+  <text x="457" y="305" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">JetStream</text>
+
+  <rect x="520" y="250" width="95" height="65" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="567" y="272" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">di</text>
+  <text x="567" y="290" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">IoC Container</text>
+  <text x="567" y="305" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Decorators</text>
+
+  <rect x="630" y="250" width="95" height="65" rx="6" fill="#0d1f0d" stroke="#22c55e" stroke-width="1"/>
+  <text x="677" y="272" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11" font-weight="bold">websocket</text>
+  <text x="677" y="290" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Signaling</text>
+  <text x="677" y="305" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Rooms, WebRTC</text>
+
+  <!-- Infrastructure Layer -->
+  <rect x="50" y="350" width="1100" height="120" rx="12" fill="#2e1a1a" stroke="#f97316" stroke-width="2"/>
+  <text x="80" y="375" fill="#f97316" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">INFRASTRUCTURE</text>
+
+  <rect x="80" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="130" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">circuit-breaker</text>
+  <text x="130" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Resilience</text>
+  <text x="130" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Fault tolerance</text>
+
+  <rect x="195" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="245" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">config</text>
+  <text x="245" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Zod validated</text>
+  <text x="245" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Env vars</text>
+
+  <rect x="310" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="360" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">jobs</text>
+  <text x="360" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Background</text>
+  <text x="360" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Queue, Cron</text>
+
+  <rect x="425" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="475" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">metrics</text>
+  <text x="475" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Prometheus</text>
+  <text x="475" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Observability</text>
+
+  <rect x="540" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="590" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">feature-flags</text>
+  <text x="590" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Rollouts</text>
+  <text x="590" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">A/B testing</text>
+
+  <rect x="655" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="705" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">performance</text>
+  <text x="705" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">LRU Cache</text>
+  <text x="705" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Pooling, ETags</text>
+
+  <rect x="770" y="390" width="100" height="65" rx="6" fill="#1f0d0d" stroke="#f97316" stroke-width="1"/>
+  <text x="820" y="412" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">openapi</text>
+  <text x="820" y="430" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Spec Gen</text>
+  <text x="820" y="445" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Swagger, Zod</text>
+
+  <!-- Utilities Layer -->
+  <rect x="50" y="490" width="720" height="120" rx="12" fill="#1a1a2e" stroke="#a855f7" stroke-width="2"/>
+  <text x="80" y="515" fill="#a855f7" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">UTILITIES</text>
+
+  <rect x="80" y="530" width="85" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="122" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">types</text>
+  <text x="122" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Shared TS</text>
+  <text x="122" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">API types</text>
+
+  <rect x="180" y="530" width="85" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="222" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">utils</text>
+  <text x="222" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Retry, Batch</text>
+  <text x="222" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">DataLoader</text>
+
+  <rect x="280" y="530" width="85" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="322" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">testing</text>
+  <text x="322" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Mocks, Spies</text>
+  <text x="322" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Fixtures</text>
+
+  <rect x="380" y="530" width="85" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="422" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">i18n</text>
+  <text x="422" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Localization</text>
+  <text x="422" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Formatting</text>
+
+  <rect x="480" y="530" width="85" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="522" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">privacy</text>
+  <text x="522" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">GDPR</text>
+  <text x="522" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">Export, Delete</text>
+
+  <rect x="580" y="530" width="85" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="622" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">tenancy</text>
+  <text x="622" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Multi-tenant</text>
+  <text x="622" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">RLS, Isolation</text>
+
+  <rect x="680" y="530" width="75" height="65" rx="6" fill="#1f0d1f" stroke="#a855f7" stroke-width="1"/>
+  <text x="717" y="552" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">ui</text>
+  <text x="717" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">React UI</text>
+  <text x="717" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">30+ comps</text>
+
+  <!-- Config Layer -->
+  <rect x="800" y="490" width="350" height="120" rx="12" fill="#1a1a1a" stroke="#888" stroke-width="2"/>
+  <text x="830" y="515" fill="#888" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">CONFIG</text>
+
+  <rect x="830" y="530" width="140" height="65" rx="6" fill="#111" stroke="#666" stroke-width="1"/>
+  <text x="900" y="552" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">eslint-config</text>
+  <text x="900" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">Linting rules</text>
+  <text x="900" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">base, next, react</text>
+
+  <rect x="990" y="530" width="140" height="65" rx="6" fill="#111" stroke="#666" stroke-width="1"/>
+  <text x="1060" y="552" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10" font-weight="bold">typescript-config</text>
+  <text x="1060" y="570" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="8">TS presets</text>
+  <text x="1060" y="585" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="8">strict, bundler</text>
+
+  <!-- Key Dependencies -->
+  <rect x="50" y="630" width="1100" height="140" rx="12" fill="#111" stroke="#333" stroke-width="1"/>
+  <text x="600" y="660" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">KEY DEPENDENCIES</text>
+
+  <text x="100" y="695" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">auth</text>
+  <text x="150" y="695" fill="#555" font-family="ui-monospace, monospace" font-size="11">depends on</text>
+  <text x="240" y="695" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">db</text>
+  <text x="280" y="695" fill="#666" font-family="ui-monospace, monospace" font-size="9">(uses schema for sessions)</text>
+
+  <text x="500" y="695" fill="#f97316" font-family="ui-monospace, monospace" font-size="11">jobs</text>
+  <text x="550" y="695" fill="#555" font-family="ui-monospace, monospace" font-size="11">depends on</text>
+  <text x="640" y="695" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">nats</text>
+  <text x="680" y="695" fill="#666" font-family="ui-monospace, monospace" font-size="9">(uses event bus for queue)</text>
+
+  <text x="100" y="725" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">apps/api</text>
+  <text x="180" y="725" fill="#555" font-family="ui-monospace, monospace" font-size="11">uses</text>
+  <text x="220" y="725" fill="#22c55e" font-family="ui-monospace, monospace" font-size="11">auth, db, cache, nats, config, metrics, openapi</text>
+
+  <text x="100" y="755" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="11">apps/web</text>
+  <text x="180" y="755" fill="#555" font-family="ui-monospace, monospace" font-size="11">uses</text>
+  <text x="220" y="755" fill="#a855f7" font-family="ui-monospace, monospace" font-size="11">ui, types, websocket</text>
+</svg>

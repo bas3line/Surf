@@ -1,0 +1,268 @@
+---
+title: Email API
+description: API endpoints for sending email notifications and invitations
+order: 11
+---
+
+# Email API
+
+The Email API handles sending various email notifications including contact invitations, call invitations, meeting invitations, and contact form submissions.
+
+## Base URL
+
+```
+/api/email
+```
+
+---
+
+## Send Contact Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/contact-invite</code>
+  </div>
+</div>
+
+Send an email invitation to add someone as a contact.
+
+**Request Body:**
+
+```json
+{
+  "to": "user@example.com",
+  "senderName": "John Doe"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "id": "email_abc123"
+}
+```
+
+**Email Content:**
+- Subject: "{senderName} wants to connect on Surf"
+- Contains a link to accept the contact request
+- Styled with Surf branding
+
+---
+
+## Send Call Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/call-invite</code>
+  </div>
+</div>
+
+Send an email invitation to join an active call.
+
+**Request Body:**
+
+```json
+{
+  "to": "user@example.com",
+  "callId": "call_abc123",
+  "callName": "Team Standup",
+  "inviterName": "John Doe"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "id": "email_xyz456"
+}
+```
+
+**Email Content:**
+- Subject: "{inviterName} invited you to join {callName}"
+- Contains a direct link to join the call
+- Indicates the call is happening now
+
+---
+
+## Send Meeting Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/meeting-invite</code>
+  </div>
+</div>
+
+Send an email invitation for a scheduled meeting.
+
+**Request Body:**
+
+```json
+{
+  "to": "user@example.com",
+  "title": "Weekly Sync",
+  "description": "Our weekly team synchronization meeting",
+  "formattedDate": "Monday, January 15, 2024",
+  "formattedTime": "2:00 PM EST",
+  "duration": "30 minutes",
+  "creatorName": "John Doe",
+  "meetingLink": "https://meet.surf/call/abc123"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "id": "email_def789"
+}
+```
+
+**Email Content:**
+- Subject: "Meeting Invitation: {title}"
+- Displays date, time, and duration
+- Optional description
+- Direct meeting link
+- Add to calendar button (when supported)
+
+---
+
+## Contact Form Submission
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/contact-form</code>
+  </div>
+</div>
+
+Submit a contact form message. **This endpoint is public** - no authentication required.
+
+**Request Body:**
+
+```json
+{
+  "name": "Jane Smith",
+  "email": "jane@example.com",
+  "company": "Acme Inc",
+  "subject": "Enterprise Inquiry",
+  "message": "I'm interested in learning more about Surf for our team of 50 people."
+}
+```
+
+**Validation:**
+
+| Field | Rules |
+|-------|-------|
+| `name` | Required, non-empty |
+| `email` | Required, valid email format |
+| `company` | Optional |
+| `subject` | Required, non-empty |
+| `message` | Required, minimum 10 characters |
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "message": "Message sent successfully"
+}
+```
+
+**Notes:**
+- Sends email to the Surf team inbox
+- Used for sales inquiries, support requests, feedback
+- Rate limited to prevent spam
+
+---
+
+## Email Templates
+
+All emails are sent using Resend with React email templates. The templates include:
+
+### Contact Invitation Template
+```
+┌─────────────────────────────────────┐
+│  🌊 Surf                            │
+├─────────────────────────────────────┤
+│                                     │
+│  {senderName} wants to connect      │
+│  with you on Surf                   │
+│                                     │
+│  They've sent you a contact         │
+│  request. Accept to add them        │
+│  to your contacts.                  │
+│                                     │
+│  [Accept Request] [Decline]         │
+│                                     │
+└─────────────────────────────────────┘
+```
+
+### Call Invitation Template
+```
+┌─────────────────────────────────────┐
+│  🌊 Surf                            │
+├─────────────────────────────────────┤
+│                                     │
+│  You're invited to:                 │
+│  {callName}                         │
+│                                     │
+│  {inviterName} is inviting you      │
+│  to join a video call right now.    │
+│                                     │
+│  [Join Call Now]                    │
+│                                     │
+└─────────────────────────────────────┘
+```
+
+### Meeting Invitation Template
+```
+┌─────────────────────────────────────┐
+│  🌊 Surf                            │
+├─────────────────────────────────────┤
+│                                     │
+│  📅 Meeting Invitation              │
+│  {title}                            │
+│                                     │
+│  Date: {formattedDate}              │
+│  Time: {formattedTime}              │
+│  Duration: {duration}               │
+│  Host: {creatorName}                │
+│                                     │
+│  {description}                      │
+│                                     │
+│  [Join Meeting] [Add to Calendar]   │
+│                                     │
+└─────────────────────────────────────┘
+```
+
+---
+
+## Error Handling
+
+| Status | Error | Description |
+|--------|-------|-------------|
+| `400` | Invalid email format | The `to` field is not a valid email |
+| `400` | Missing required field | A required field is missing |
+| `401` | Unauthorized | Not authenticated (except contact-form) |
+| `500` | Email sending failed | Error from email service (Resend) |
+
+---
+
+## Rate Limits
+
+To prevent abuse:
+
+| Endpoint | Limit |
+|----------|-------|
+| `/contact-invite` | 10/hour per user |
+| `/call-invite` | 20/hour per user |
+| `/meeting-invite` | 20/hour per user |
+| `/contact-form` | 5/hour per IP |

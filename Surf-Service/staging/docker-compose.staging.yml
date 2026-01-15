@@ -1,0 +1,131 @@
+services:
+  # ===========================================
+  # MEET APPLICATION SERVICES
+  # Using external Railway DB & Redis
+  # ===========================================
+  frontend:
+    build:
+      context: ..
+      dockerfile: staging/Dockerfile.frontend
+      args:
+        DATABASE_URL: ${DATABASE_URL}
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL}
+        NEXT_PUBLIC_CALLBACK_URL: ${NEXT_PUBLIC_CALLBACK_URL}
+        NEXT_PUBLIC_WS_PRODUCTION_URL: ${NEXT_PUBLIC_WS_PRODUCTION_URL}
+        NEXT_PUBLIC_MEDIA_WS_URL: ${NEXT_PUBLIC_MEDIA_WS_URL}
+        BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+        FRONTEND_URL: ${FRONTEND_URL}
+        BACKEND_URL: ${BACKEND_URL}
+    container_name: surf-meet-staging-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: ${DATABASE_URL}
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL}
+      NEXT_PUBLIC_CALLBACK_URL: ${NEXT_PUBLIC_CALLBACK_URL}
+      NEXT_PUBLIC_WS_PRODUCTION_URL: ${NEXT_PUBLIC_WS_PRODUCTION_URL}
+      NEXT_PUBLIC_MEDIA_WS_URL: ${NEXT_PUBLIC_MEDIA_WS_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL}
+      BACKEND_URL: ${BACKEND_URL}
+    networks:
+      - meet-network
+
+  api:
+    build:
+      context: ..
+      dockerfile: staging/Dockerfile.api
+    container_name: surf-meet-staging-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_USERNAME: ${REDIS_USERNAME}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      FRONTEND_URL: ${FRONTEND_URL}
+      BACKEND_URL: ${BACKEND_URL}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      EMAIL_FROM: ${EMAIL_FROM}
+      UNOSEND_API_KEY: ${UNOSEND_API_KEY}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL}
+    networks:
+      - meet-network
+
+  # ===========================================
+  # MEDIA SERVER (Surf-Media - Rust/WebRTC)
+  # ===========================================
+  media:
+    build:
+      context: ../../Surf-Media
+      dockerfile: ../meet/staging/Dockerfile.media
+    container_name: surf-meet-staging-media
+    restart: unless-stopped
+    environment:
+      VERSION: "2.0.0"
+      ENVIRONMENT: production
+      LOG_LEVEL: info
+      SERVER_PORT: 9090
+      SERVER_READ_TIMEOUT: 15s
+      SERVER_WRITE_TIMEOUT: 15s
+      SERVER_IDLE_TIMEOUT: 60s
+      REDIS_HOST: ${REDIS_HOST}
+      REDIS_PORT: ${REDIS_PORT}
+      REDIS_USERNAME: ${REDIS_USERNAME}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DB: 0
+      REDIS_POOL_SIZE: 100
+      CLUSTER_ENABLED: "false"
+      TURN_ENABLED: "false"
+      RECORDING_ENABLED: "false"
+      RECORDING_STORAGE_PATH: /var/recordings
+      RATE_LIMIT_ENABLED: "true"
+      RATE_LIMIT_RPS: 100
+      RATE_LIMIT_BURST: 200
+      AUTH_ENABLED: "false"
+      CORS_ALLOWED_ORIGINS: "*"
+      CORS_ALLOWED_METHODS: "GET,POST,PUT,DELETE,OPTIONS"
+      CORS_ALLOWED_HEADERS: "Content-Type,Authorization"
+    volumes:
+      - media-recordings:/var/recordings
+    networks:
+      - meet-network
+
+  # ===========================================
+  # REVERSE PROXY (Caddy)
+  # ===========================================
+  caddy:
+    image: caddy:2-alpine
+    container_name: surf-meet-staging-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+      - api
+    networks:
+      - meet-network
+
+networks:
+  meet-network:
+    driver: bridge
+
+volumes:
+  caddy-data:
+  caddy-config:
+  media-recordings:

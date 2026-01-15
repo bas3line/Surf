@@ -1,0 +1,35 @@
+{
+  "name": "@surf/cache",
+  "version": "1.0.0",
+  "description": "High-performance distributed caching service using Bun native Redis",
+  "module": "src/index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts -d dist --tsconfig tsconfig.build.json --external bun",
+    "dev": "tsup src/index.ts --format esm,cjs --dts -d dist --tsconfig tsconfig.build.json --external bun --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "devDependencies": {
+    "@surf/eslint-config": "workspace:*",
+    "@surf/typescript-config": "workspace:*",
+    "@types/bun": "^1.2.5",
+    "@types/ioredis": "^5.0.0",
+    "@types/node": "^25.0.2",
+    "tsup": "^8.5.1"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "dotenv": "^17.2.3",
+    "ioredis": "^5.8.2"
+  }
+}

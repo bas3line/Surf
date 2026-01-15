@@ -1,0 +1,16 @@
+# Surf Meet Staging - Caddyfile
+
+# Frontend - Next.js SSR
+staging.meet.surf {
+    reverse_proxy frontend:3000
+}
+
+# API Backend
+api.staging.meet.surf {
+    reverse_proxy api:3000
+}
+
+# Media Server (WebRTC signaling)
+media.staging.meet.surf {
+    reverse_proxy media:9090
+}

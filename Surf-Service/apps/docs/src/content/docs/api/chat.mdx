@@ -1,0 +1,112 @@
+---
+title: Chat API
+description: API endpoints for in-call chat messages
+order: 4
+---
+
+# Chat API
+
+The Chat API handles in-call text messaging between participants.
+
+## Base URL
+
+```
+/api/chat
+```
+
+---
+
+## Send Message
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/message</code>
+  </div>
+</div>
+
+Send a chat message in a call.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_abc123",
+  "message": "Hello everyone!"
+}
+```
+
+**Constraints:**
+- Message max length: 2000 characters
+
+**Response:**
+
+```json
+{
+  "id": "msg_xyz",
+  "callId": "call_abc123",
+  "senderId": "user_123",
+  "message": "Hello everyone!",
+  "createdAt": "2024-01-01T00:00:00Z"
+}
+```
+
+---
+
+## Get Messages
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/messages/:callId</code>
+  </div>
+</div>
+
+Get all chat messages for a call.
+
+**Query Parameters:**
+
+| Param | Type | Default | Max |
+|-------|------|---------|-----|
+| limit | number | 100 | 1000 |
+
+**Response:**
+
+```json
+{
+  "messages": [
+    {
+      "id": "msg_xyz",
+      "callId": "call_abc123",
+      "senderId": "user_123",
+      "senderName": "John Doe",
+      "senderImage": "https://...",
+      "message": "Hello everyone!",
+      "createdAt": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Delete Messages
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/messages/:callId</code>
+  </div>
+</div>
+
+Delete all messages for a call. Only the call creator can delete.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "deletedCount": 42
+}
+```
+

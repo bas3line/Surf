@@ -1,0 +1,434 @@
+---
+title: WebSocket Signaling
+description: WebSocket protocol for WebRTC signaling
+order: 2
+---
+
+# WebSocket Signaling
+
+The signaling protocol handles WebRTC connection setup between browsers and Surf-Media. All communication happens over WebSocket.
+
+---
+
+## Connection
+
+### Endpoint
+
+```
+wss://media.meet.surf/ws?roomId={roomId}&displayName={name}
+```
+
+### Authentication
+
+Your session cookie is automatically included. The server validates it and extracts your user ID.
+
+```
+Cookie: surf_session=...
+```
+
+### Query Parameters
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `roomId` | Yes | The call ID to join |
+| `displayName` | No | Your display name |
+
+---
+
+## Message Types
+
+All messages are JSON with a `type` field.
+
+<img src="/diagrams/signaling-flow.svg" alt="Signaling Flow" class="w-full my-6 rounded-lg" />
+
+---
+
+## Client → Server Messages
+
+### `offer`
+Send your SDP offer to join the room.
+
+```json
+{
+  "type": "offer",
+  "sdp": "v=0\r\no=- 4611731400430051336..."
+}
+```
+
+### `ice_candidate`
+Send an ICE candidate for NAT traversal.
+
+```json
+{
+  "type": "ice_candidate",
+  "candidate": "candidate:842163049 1 udp...",
+  "sdpMid": "0",
+  "sdpMLineIndex": 0
+}
+```
+
+### `renegotiate_answer`
+Answer when the server sends a new offer (new tracks available).
+
+```json
+{
+  "type": "renegotiate_answer",
+  "sdp": "v=0\r\no=- ..."
+}
+```
+
+### `mute`
+Mute or unmute your track.
+
+```json
+{
+  "type": "mute",
+  "track_type": "audio",
+  "muted": true
+}
+```
+
+### `start_recording`
+Request server-side recording.
+
+```json
+{
+  "type": "start_recording"
+}
+```
+
+### `stop_recording`
+Stop recording.
+
+```json
+{
+  "type": "stop_recording",
+  "recording_id": "rec_abc123"
+}
+```
+
+### `leave`
+Gracefully leave the room.
+
+```json
+{
+  "type": "leave"
+}
+```
+
+### `ping`
+Keepalive.
+
+```json
+{
+  "type": "ping"
+}
+```
+
+---
+
+## Server → Client Messages
+
+### `room_info`
+Sent immediately on connection with current room state.
+
+```json
+{
+  "type": "room_info",
+  "room_id": "call_abc123",
+  "participants": [
+    {
+      "user_id": "user_xyz",
+      "display_name": "John Doe",
+      "has_audio": true,
+      "has_video": true,
+      "audio_muted": false,
+      "video_muted": false
+    }
+  ]
+}
+```
+
+### `answer`
+SDP answer to your offer.
+
+```json
+{
+  "type": "answer",
+  "sdp": "v=0\r\no=- ..."
+}
+```
+
+### `renegotiate`
+Server needs to update your connection (new tracks available).
+
+```json
+{
+  "type": "renegotiate",
+  "sdp": "v=0\r\no=- ..."
+}
+```
+
+**You must respond with `renegotiate_answer`.**
+
+### `server_ice_candidate`
+ICE candidate from server.
+
+```json
+{
+  "type": "server_ice_candidate",
+  "candidate": "candidate:...",
+  "sdpMid": "0",
+  "sdpMLineIndex": 0
+}
+```
+
+### `participant_joined`
+Someone joined the room.
+
+```json
+{
+  "type": "participant_joined",
+  "user_id": "user_xyz",
+  "display_name": "John Doe"
+}
+```
+
+### `participant_left`
+Someone left the room.
+
+```json
+{
+  "type": "participant_left",
+  "user_id": "user_xyz"
+}
+```
+
+### `track_added`
+New track from a participant.
+
+```json
+{
+  "type": "track_added",
+  "user_id": "user_xyz",
+  "track_id": "track_123",
+  "track_type": "audio"
+}
+```
+
+### `track_removed`
+Track was removed.
+
+```json
+{
+  "type": "track_removed",
+  "user_id": "user_xyz",
+  "track_id": "track_123"
+}
+```
+
+### `participant_muted`
+Someone muted/unmuted.
+
+```json
+{
+  "type": "participant_muted",
+  "user_id": "user_xyz",
+  "track_type": "audio",
+  "muted": true
+}
+```
+
+### `transcription`
+Real-time transcription.
+
+```json
+{
+  "type": "transcription",
+  "user_id": "user_xyz",
+  "text": "Hello everyone",
+  "timestamp": 1704067200.123,
+  "is_final": true
+}
+```
+
+### `recording_started`
+Recording began.
+
+```json
+{
+  "type": "recording_started",
+  "recording_id": "rec_abc123"
+}
+```
+
+### `recording_stopped`
+Recording ended.
+
+```json
+{
+  "type": "recording_stopped",
+  "recording_id": "rec_abc123"
+}
+```
+
+### `error`
+Something went wrong.
+
+```json
+{
+  "type": "error",
+  "code": "OFFER_FAILED",
+  "message": "Failed to process SDP offer"
+}
+```
+
+### `pong`
+Response to ping.
+
+```json
+{
+  "type": "pong"
+}
+```
+
+---
+
+## Error Codes
+
+| Code | Description |
+|------|-------------|
+| `INVALID_ROOM_ID` | Bad room ID format |
+| `ROOM_NOT_FOUND` | Room doesn't exist |
+| `OFFER_FAILED` | SDP processing failed |
+| `UNAUTHORIZED` | Auth failed |
+| `ICE_FAILED` | ICE candidate error |
+| `RENEGOTIATION_FAILED` | Renegotiation error |
+| `RECORDING_FAILED` | Recording error |
+
+---
+
+## Client Example
+
+```typescript
+class MediaClient {
+  private ws: WebSocket;
+  private pc: RTCPeerConnection;
+
+  async connect(roomId: string) {
+    // Connect WebSocket
+    this.ws = new WebSocket(`wss://media.meet.surf/ws?roomId=${roomId}`);
+    this.ws.onmessage = (e) => this.handleMessage(JSON.parse(e.data));
+
+    // Setup peer connection
+    this.pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+
+    // Send ICE candidates
+    this.pc.onicecandidate = (e) => {
+      if (e.candidate) {
+        this.send({
+          type: 'ice_candidate',
+          candidate: e.candidate.candidate,
+          sdpMid: e.candidate.sdpMid,
+          sdpMLineIndex: e.candidate.sdpMLineIndex
+        });
+      }
+    };
+
+    // Handle incoming tracks
+    this.pc.ontrack = (e) => {
+      document.getElementById('remoteVideo').srcObject = e.streams[0];
+    };
+  }
+
+  async joinWithMedia() {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: true
+    });
+
+    stream.getTracks().forEach(track => {
+      this.pc.addTrack(track, stream);
+    });
+
+    const offer = await this.pc.createOffer();
+    await this.pc.setLocalDescription(offer);
+    this.send({ type: 'offer', sdp: offer.sdp });
+  }
+
+  private async handleMessage(msg: any) {
+    switch (msg.type) {
+      case 'answer':
+        await this.pc.setRemoteDescription({ type: 'answer', sdp: msg.sdp });
+        break;
+
+      case 'renegotiate':
+        await this.pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
+        const answer = await this.pc.createAnswer();
+        await this.pc.setLocalDescription(answer);
+        this.send({ type: 'renegotiate_answer', sdp: answer.sdp });
+        break;
+
+      case 'server_ice_candidate':
+        await this.pc.addIceCandidate({
+          candidate: msg.candidate,
+          sdpMid: msg.sdpMid,
+          sdpMLineIndex: msg.sdpMLineIndex
+        });
+        break;
+
+      case 'room_info':
+        console.log('Participants:', msg.participants);
+        break;
+
+      case 'participant_joined':
+        console.log(`${msg.display_name} joined`);
+        break;
+
+      case 'transcription':
+        console.log(`[${msg.user_id}]: ${msg.text}`);
+        break;
+    }
+  }
+
+  mute(trackType: 'audio' | 'video', muted: boolean) {
+    this.send({ type: 'mute', track_type: trackType, muted });
+  }
+
+  leave() {
+    this.send({ type: 'leave' });
+    this.ws.close();
+    this.pc.close();
+  }
+
+  private send(msg: any) {
+    this.ws.send(JSON.stringify(msg));
+  }
+}
+```
+
+---
+
+## Keepalive
+
+Send pings every 30 seconds:
+
+```typescript
+setInterval(() => {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ type: 'ping' }));
+  }
+}, 30000);
+```
+
+---
+
+## Next: WebRTC Connection Flow
+
+Learn how the actual media connection is established:
+
+<a href="/media/webrtc" class="inline-block mt-4 px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg text-white font-medium transition-colors">
+  WebRTC Deep Dive →
+</a>

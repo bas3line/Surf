@@ -1,0 +1,452 @@
+---
+title: Media API
+description: API proxy to Surf-Media Rust SFU for room management, recording, and transcription
+order: 6
+---
+
+# Media API
+
+Proxy layer between the frontend and **Surf-Media** (Rust WebRTC SFU). Handles authentication, room management, recording control, and transcription.
+
+## Base URL
+
+```
+/api/media
+```
+
+---
+
+## Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                      Media API Architecture                          │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│   Browser                                                            │
+│      │                                                               │
+│      ├──── HTTP ───► Surf-Service (Bun) ───► Surf-Media (Rust)      │
+│      │               /api/media/*           port 9091                │
+│      │               Auth + Proxy           SFU Engine               │
+│      │                                                               │
+│      └──── WebSocket ───────────────────────────────────────────►   │
+│                       Direct connection after auth                   │
+│                       ws://media:9091/ws?roomId=xxx                  │
+│                                                                      │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+The Media API:
+1. **Authenticates** requests using session cookies
+2. **Proxies** requests to Surf-Media internal endpoints
+3. **Returns** WebSocket URLs for direct browser-to-SFU connections
+
+---
+
+## Health & Stats
+
+### Health Check
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/health</code>
+  </div>
+</div>
+
+Check media server health. Returns limited info for unauthenticated requests.
+
+**Authenticated Response:**
+
+```json
+{
+  "status": "healthy",
+  "message": "Media server is running",
+  "version": "1.2.0",
+  "uptime": 86400,
+  "activeRooms": 5,
+  "activeParticipants": 23
+}
+```
+
+**Unauthenticated Response:**
+
+```json
+{
+  "status": "healthy"
+}
+```
+
+---
+
+### Server Statistics
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/stats</code>
+  </div>
+</div>
+
+Get detailed server statistics.
+
+**Response:**
+
+```json
+{
+  "rooms": 5,
+  "participants": 23,
+  "recordings": 2,
+  "audioPacketsProcessed": 1500000,
+  "videoPacketsProcessed": 3200000,
+  "memoryUsage": 256000000,
+  "cpuUsage": 0.15
+}
+```
+
+---
+
+## Room Management
+
+### Get Room State
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/rooms/:roomId</code>
+  </div>
+</div>
+
+Get current state of a room from the SFU.
+
+**Response:**
+
+```json
+{
+  "roomId": "call_abc123",
+  "createdAt": "2024-01-15T10:00:00Z",
+  "participantCount": 4,
+  "isRecording": false,
+  "tracks": 8
+}
+```
+
+---
+
+### Get Room Stats
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/rooms/:roomId/stats</code>
+  </div>
+</div>
+
+Get detailed statistics for a specific room.
+
+**Response:**
+
+```json
+{
+  "roomId": "call_abc123",
+  "participants": 4,
+  "audioTracks": 4,
+  "videoTracks": 4,
+  "bytesReceived": 50000000,
+  "bytesSent": 150000000,
+  "packetsLost": 12,
+  "jitter": 5.2
+}
+```
+
+---
+
+### Get Room Participants
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/rooms/:roomId/participants</code>
+  </div>
+</div>
+
+Get list of participants in a room.
+
+**Response:**
+
+```json
+{
+  "participants": [
+    {
+      "userId": "user_xyz",
+      "displayName": "John Doe",
+      "hasAudio": true,
+      "hasVideo": true,
+      "audioMuted": false,
+      "videoMuted": false,
+      "joinedAt": "2024-01-15T10:05:00Z"
+    }
+  ]
+}
+```
+
+---
+
+### Sync Participants
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/rooms/:roomId/sync</code>
+  </div>
+</div>
+
+Force sync participants between database and media server.
+
+**Response:**
+
+```json
+{
+  "participants": [...],
+  "synced": true
+}
+```
+
+---
+
+## Signaling URLs
+
+### Get Base Signaling URL
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/signaling-url</code>
+  </div>
+</div>
+
+Get the base WebSocket URL for signaling (legacy).
+
+**Response:**
+
+```json
+{
+  "url": "wss://media.meet.surf"
+}
+```
+
+---
+
+### Get Room Signaling URL
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/rooms/:roomId/signaling</code>
+  </div>
+</div>
+
+Get the complete WebSocket URL for a specific room with auth params.
+
+**Response:**
+
+```json
+{
+  "url": "wss://media.meet.surf/ws?roomId=call_abc123&userId=user_xyz",
+  "roomId": "call_abc123",
+  "userId": "user_xyz"
+}
+```
+
+**Usage:** Connect directly to this URL with session cookie for WebRTC signaling.
+
+---
+
+## Recording Control
+
+Recording is controlled through the API but executed on Surf-Media.
+
+### Start Recording
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/rooms/:roomId/recording/start</code>
+  </div>
+</div>
+
+Start server-side recording. Signals Surf-Media to begin capturing RTP packets.
+
+**Response:**
+
+```json
+{
+  "recordingId": "rec_abc123",
+  "startedAt": "2024-01-15T10:30:00Z"
+}
+```
+
+**Errors:**
+
+| Status | Code | Description |
+|--------|------|-------------|
+| 403 | `FORBIDDEN` | Not authorized to record this room |
+| 500 | - | Media server unavailable |
+
+---
+
+### Stop Recording
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/rooms/:roomId/recording/stop</code>
+  </div>
+</div>
+
+Stop recording. Surf-Media muxes to WebM and uploads to R2.
+
+**Response:**
+
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### Recording Status
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/rooms/:roomId/recording/status</code>
+  </div>
+</div>
+
+Check if room is currently being recorded.
+
+**Response:**
+
+```json
+{
+  "isRecording": true,
+  "recordingId": "rec_abc123"
+}
+```
+
+---
+
+## Transcription
+
+### Request Transcription
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/rooms/:roomId/transcribe</code>
+  </div>
+</div>
+
+Request AI transcription of accumulated audio. Triggers Surf-Media to send audio to Surf-AI.
+
+**Response:**
+
+```json
+{
+  "transcription": [
+    {
+      "speaker": "user_xyz",
+      "text": "Hello everyone, let's get started.",
+      "timestamp": 1704067200.123
+    }
+  ]
+}
+```
+
+---
+
+### Get Cached Transcription
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/rooms/:roomId/transcription</code>
+  </div>
+</div>
+
+Get previously generated transcription from cache.
+
+**Response:**
+
+```json
+{
+  "transcription": [...],
+  "generatedAt": "2024-01-15T10:45:00Z"
+}
+```
+
+---
+
+## Admin Endpoints
+
+### Kick Participant
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/rooms/:roomId/kick/:participantId</code>
+    <span class="text-xs text-amber-500 ml-2">Host Only</span>
+  </div>
+</div>
+
+Remove a participant from the room. Closes their WebSocket and peer connection.
+
+**Response:**
+
+```json
+{
+  "success": true
+}
+```
+
+---
+
+### Force Close Room
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/rooms/:roomId/close</code>
+    <span class="text-xs text-amber-500 ml-2">Host Only</span>
+  </div>
+</div>
+
+Force close a room. Disconnects all participants and stops any active recording.
+
+**Response:**
+
+```json
+{
+  "success": true
+}
+```
+
+---
+
+## Connection to Surf-Media
+
+The Media API communicates with Surf-Media via:
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| HTTP | `http://localhost:9091/internal/*` | Internal API (API key auth) |
+| HTTP | `http://localhost:9091/api/*` | Public API (session auth) |
+
+**Environment Variables:**
+
+```bash
+MEDIA_SERVER_URL=http://localhost:9091
+INTERNAL_API_KEY=your-secret-key
+```

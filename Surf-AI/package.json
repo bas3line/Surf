@@ -1,0 +1,20 @@
+{
+  "name": "surf-ai",
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --watch src/index.ts",
+    "start": "bun run src/index.ts",
+    "cluster": "bun run src/cluster.ts",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "^0.7.6",
+    "hono": "^4.11.3",
+    "supermemory": "^4.0.0",
+    "zod": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

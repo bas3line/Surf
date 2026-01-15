@@ -1,0 +1,127 @@
+---
+title: Room API
+description: Create and manage video call rooms
+order: 3
+---
+
+# Room API
+
+Create video call rooms. Rooms are lightweight containers that exist on the Surf-Media SFU.
+
+## Base URL
+
+```
+/api/room
+```
+
+---
+
+## Room Lifecycle
+
+```
+┌────────────────────────────────────────────────────────────────────┐
+│                        Room Lifecycle                               │
+├────────────────────────────────────────────────────────────────────┤
+│                                                                     │
+│  1. POST /api/room/create                                          │
+│     └─► Creates room in database, returns roomId                   │
+│                                                                     │
+│  2. GET /api/media/rooms/:roomId/signaling                         │
+│     └─► Gets WebSocket URL for room                                │
+│                                                                     │
+│  3. Browser connects to Surf-Media via WebSocket                    │
+│     └─► Room created on SFU when first participant joins           │
+│                                                                     │
+│  4. Participants exchange offers/answers via signaling              │
+│     └─► SFU handles media routing                                  │
+│                                                                     │
+│  5. Last participant leaves                                         │
+│     └─► Room auto-destroyed on SFU after timeout                   │
+│                                                                     │
+└────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Create Room
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/create</code>
+  </div>
+</div>
+
+Create a new video call room.
+
+**Request Body:**
+
+```json
+{
+  "name": "Team Standup"
+}
+```
+
+**Validation:**
+
+| Field | Type | Required | Constraints |
+|-------|------|----------|-------------|
+| name | string | No | Max 100 characters |
+
+**Response:**
+
+```json
+{
+  "roomId": "room_abc123xyz",
+  "name": "Team Standup",
+  "createdAt": "2024-01-15T10:00:00Z",
+  "createdBy": "user_xyz"
+}
+```
+
+---
+
+## Room vs Call
+
+| Concept | Description |
+|---------|-------------|
+| **Room** | Lightweight container on SFU for WebRTC connections |
+| **Call** | Database entity with metadata, participants, recordings |
+
+A room is created via this API, then a **Call** is created when participants join via the [Calls API](/api/calls).
+
+---
+
+## Integration with Other Services
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    Room Creation Flow                            │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Frontend                                                        │
+│     │                                                            │
+│     ├──► POST /api/room/create                                  │
+│     │    └─► Creates room, returns roomId                       │
+│     │                                                            │
+│     ├──► POST /api/calls/create { roomId }                      │
+│     │    └─► Creates call with participants, metadata           │
+│     │                                                            │
+│     ├──► GET /api/media/rooms/:roomId/signaling                 │
+│     │    └─► Gets WebSocket URL                                 │
+│     │                                                            │
+│     └──► Connect to Surf-Media WebSocket                        │
+│          └─► Start signaling, exchange SDP                      │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Error Handling
+
+| Status | Error | Description |
+|--------|-------|-------------|
+| 401 | Unauthorized | Not authenticated |
+| 400 | Validation error | Invalid room name |
+| 500 | Unexpected error | Server error |

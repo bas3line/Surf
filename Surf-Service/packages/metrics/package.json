@@ -1,0 +1,19 @@
+{
+  "name": "@surf/metrics",
+  "version": "1.0.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "prom-client": "^15.1.0"
+  },
+  "devDependencies": {
+    "@surf/typescript-config": "workspace:*",
+    "typescript": "^5.7.2"
+  }
+}

@@ -1,0 +1,417 @@
+---
+title: Cache Admin API
+description: Admin endpoints for cache monitoring and management
+order: 1
+---
+
+# Cache Admin API
+
+Admin-only endpoints for managing the two-tier caching system (L1 in-memory + Redis/Valkey).
+
+## Base URL
+
+```
+/api/admin/cache
+```
+
+**Authentication:** Requires `admin` or `superadmin` role.
+
+---
+
+## Cache Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│                      Two-Tier Cache System                           │
+├─────────────────────────────────────────────────────────────────────┤
+│                                                                      │
+│  Request                                                             │
+│     │                                                                │
+│     ├──► L1 Cache (In-Memory)                                       │
+│     │    ├─► Hit: Return immediately (~0.1ms)                       │
+│     │    └─► Miss: Check L2                                         │
+│     │                                                                │
+│     └──► L2 Cache (Redis/Valkey)                                    │
+│          ├─► Hit: Populate L1, return (~1-5ms)                      │
+│          └─► Miss: Query database, cache result                     │
+│                                                                      │
+│  Cache Invalidation                                                  │
+│     └─► Invalidates both L1 and L2 atomically                       │
+│                                                                      │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Get Cache Stats
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/stats</code>
+  </div>
+</div>
+
+Get comprehensive cache statistics.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "redis": {
+      "hits": 150000,
+      "misses": 12000,
+      "hitRate": 0.926,
+      "keys": 4500,
+      "memoryUsage": 52428800,
+      "avgLatency": 1.2,
+      "connections": 10,
+      "uptime": 864000
+    },
+    "l1": {
+      "hits": 89000,
+      "misses": 23000,
+      "size": 1200,
+      "hitRate": 0.795
+    },
+    "health": {
+      "healthy": true,
+      "latency": 0.8
+    },
+    "config": {
+      "ttls": {
+        "user": 300,
+        "call": 60,
+        "contacts": 600
+      },
+      "prefixes": ["user:", "call:", "contacts:", "settings:"]
+    }
+  }
+}
+```
+
+---
+
+## Cache Health Check
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/health</code>
+  </div>
+</div>
+
+Check cache connection health.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "healthy": true,
+    "connected": true,
+    "latency": 0.8,
+    "timestamp": "2024-01-15T10:00:00Z"
+  }
+}
+```
+
+---
+
+## Invalidation Endpoints
+
+### Invalidate by Key
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/invalidate/key</code>
+  </div>
+</div>
+
+Delete a specific cache key.
+
+**Request Body:**
+
+```json
+{
+  "key": "user:abc123:profile"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "key": "user:abc123:profile",
+    "deleted": true
+  }
+}
+```
+
+---
+
+### Invalidate by Pattern
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/invalidate/pattern</code>
+  </div>
+</div>
+
+Delete keys matching a glob pattern.
+
+**Request Body:**
+
+```json
+{
+  "pattern": "call:abc123:*"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "pattern": "call:abc123:*",
+    "deletedCount": 8
+  }
+}
+```
+
+---
+
+### Invalidate by Tag
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/invalidate/tag</code>
+  </div>
+</div>
+
+Delete keys associated with a tag.
+
+**Request Body:**
+
+```json
+{
+  "tag": "analytics"
+}
+```
+
+---
+
+### Invalidate User Cache
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/invalidate/user</code>
+  </div>
+</div>
+
+Invalidate all cached data for a specific user.
+
+**Request Body:**
+
+```json
+{
+  "userId": "user_abc123"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "userId": "user_abc123",
+    "keysInvalidated": 12,
+    "deletedCount": 12
+  }
+}
+```
+
+**Keys invalidated include:**
+- User profile
+- User settings
+- User contacts
+- User calls history
+- User recordings
+
+---
+
+### Invalidate Call Cache
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/invalidate/call</code>
+  </div>
+</div>
+
+Invalidate all cached data for a specific call.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_xyz789"
+}
+```
+
+---
+
+## Cache Operations
+
+### Reset Statistics
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/reset-stats</code>
+  </div>
+</div>
+
+Reset cache hit/miss counters.
+
+---
+
+### Clear L1 Cache
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/clear-l1</code>
+  </div>
+</div>
+
+Clear in-memory L1 cache only. Redis cache remains intact.
+
+---
+
+### Flush All Cache
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/flush</code>
+    <span class="text-xs text-red-500 ml-2">DANGEROUS</span>
+  </div>
+</div>
+
+**Flush all cache entries.** Requires explicit confirmation.
+
+**Request Body:**
+
+```json
+{
+  "confirm": true
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "message": "All cache flushed",
+  "warning": "This action cleared all cache entries"
+}
+```
+
+---
+
+## Key Information
+
+### Get Key Patterns
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/keys</code>
+  </div>
+</div>
+
+Get available cache key patterns and configuration.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "prefixes": {
+      "user": "user:",
+      "call": "call:",
+      "contacts": "contacts:",
+      "settings": "settings:",
+      "analytics": "analytics:"
+    },
+    "ttls": {
+      "user": 300,
+      "call": 60,
+      "contacts": 600,
+      "settings": 3600
+    },
+    "generators": ["userProfile", "userContacts", "callState"],
+    "patterns": ["allUserData", "allCallData"]
+  }
+}
+```
+
+---
+
+### Get Key TTL
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/ttl/:key</code>
+  </div>
+</div>
+
+Get TTL (time to live) for a specific key.
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "key": "user:abc123:profile",
+    "exists": true,
+    "ttl": 245,
+    "ttlHuman": "4m 5s"
+  }
+}
+```
+
+| TTL Value | Meaning |
+|-----------|---------|
+| `> 0` | Seconds until expiry |
+| `-1` | No expiry set |
+| `-2` | Key does not exist |
+
+---
+
+## Cache Prefixes
+
+| Prefix | Description | Default TTL |
+|--------|-------------|-------------|
+| `user:` | User profiles, settings | 5 min |
+| `call:` | Call state, participants | 1 min |
+| `contacts:` | User contacts list | 10 min |
+| `settings:` | App settings | 1 hour |
+| `analytics:` | Analytics data | 15 min |
+| `recording:` | Recording metadata | 5 min |

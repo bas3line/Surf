@@ -1,0 +1,125 @@
+---
+title: Notifications API
+description: User notifications for calls, invites, and system events
+order: 9
+---
+
+# Notifications API
+
+Fetch user notifications including call invites, contact requests, and system messages.
+
+## Base URL
+
+```
+/api/notifications
+```
+
+---
+
+## Get Notifications
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Get all notifications for the authenticated user.
+
+**Response:**
+
+```json
+{
+  "notifications": [
+    {
+      "id": "notif_abc123",
+      "type": "call_invite",
+      "title": "Incoming Call",
+      "message": "John Doe is calling you",
+      "data": {
+        "callId": "call_xyz",
+        "callerId": "user_123"
+      },
+      "read": false,
+      "createdAt": "2024-01-15T10:00:00Z"
+    },
+    {
+      "id": "notif_def456",
+      "type": "contact_request",
+      "title": "Contact Request",
+      "message": "Jane Smith wants to connect",
+      "data": {
+        "fromUserId": "user_456",
+        "requestId": "req_xyz"
+      },
+      "read": true,
+      "createdAt": "2024-01-14T15:30:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Notification Types
+
+| Type | Description | Data Fields |
+|------|-------------|-------------|
+| `call_invite` | Incoming call invitation | `callId`, `callerId` |
+| `contact_request` | Contact request received | `fromUserId`, `requestId` |
+| `contact_accepted` | Contact request accepted | `userId` |
+| `meeting_reminder` | Scheduled meeting reminder | `meetingId`, `scheduledAt` |
+| `recording_ready` | Recording processing complete | `recordingId`, `callId` |
+| `system` | System notification | varies |
+
+---
+
+## Notification Delivery
+
+Notifications are delivered through multiple channels:
+
+```
+┌────────────────────────────────────────────────────────────────┐
+│                   Notification Delivery                         │
+├────────────────────────────────────────────────────────────────┤
+│                                                                 │
+│  Event occurs (call, contact request, etc.)                    │
+│     │                                                           │
+│     ├──► Database: Store notification record                   │
+│     │                                                           │
+│     ├──► WebSocket: Push to connected clients (if online)      │
+│     │    └─► Via NATS pub/sub                                  │
+│     │                                                           │
+│     └──► Email: For important events (optional)                │
+│          └─► Via Resend                                        │
+│                                                                 │
+└────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Real-time Updates
+
+Notifications are pushed in real-time via WebSocket:
+
+```typescript
+// Connect to notification channel
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  if (data.type === 'notification') {
+    // Handle new notification
+    showNotification(data.notification);
+  }
+};
+```
+
+---
+
+## Related Endpoints
+
+| API | Endpoint | Description |
+|-----|----------|-------------|
+| Contacts | `POST /api/contacts/accept/:id` | Accept contact request |
+| Calls | `POST /api/calls/:id/join` | Join a call |
+| Schedule | `GET /api/schedule/:id` | Get meeting details |

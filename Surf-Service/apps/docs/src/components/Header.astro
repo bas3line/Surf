@@ -1,0 +1,127 @@
+---
+import Container from "./Container.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+
+const navItems = [
+  { href: "/", label: "Home" },
+  { href: "/api/calls", label: "API" },
+  { href: "/media/overview", label: "Media" },
+  { href: "/packages/overview", label: "Packages" },
+];
+---
+
+<header>
+  <div
+    class="sm:w-[calc(100%-100px)] sm:border-x mx-auto sm:border-dashed bg-background"
+  >
+    <Container class="h-auto py-3.5">
+      <nav class="sm:bg-background flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a
+            href="/"
+            class="hover:underline underline-offset-[2px] decoration-dashed focus-visible:outline-dashed focus-visible:outline-2 focus-visible:outline-accent duration-300 transition-colors font-medium font-serif"
+          >
+            surf.docs
+          </a>
+        </div>
+        <div class="flex items-center gap-6">
+          <!-- Desktop Navigation -->
+          <div class="hidden sm:flex items-center gap-4">
+            {navItems.map((item) => (
+              <a
+                href={item.href}
+                class="text-sm text-muted-foreground hover:text-foreground transition-colors font-mono"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+          
+          <!-- Mobile Menu Button -->
+          <button
+            id="mobile-menu-button"
+            class="sm:hidden p-2 text-foreground hover:text-accent transition-colors"
+            aria-label="Toggle menu"
+          >
+            <svg
+              id="menu-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-6"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+            <svg
+              id="close-icon"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-6 hidden"
+            >
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          
+          <ThemeToggle />
+        </div>
+      </nav>
+    </Container>
+  </div>
+  
+  <!-- Mobile Menu -->
+  <div
+    id="mobile-menu"
+    class="sm:hidden hidden border-t border-dashed bg-background"
+  >
+    <Container class="py-4">
+      <div class="flex flex-col gap-4">
+        {navItems.map((item) => (
+          <a
+            href={item.href}
+            class="text-sm text-muted-foreground hover:text-foreground transition-colors font-mono py-2"
+          >
+            {item.label}
+          </a>
+        ))}
+      </div>
+    </Container>
+  </div>
+</header>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const menuButton = document.getElementById('mobile-menu-button');
+    const mobileMenu = document.getElementById('mobile-menu');
+    const menuIcon = document.getElementById('menu-icon');
+    const closeIcon = document.getElementById('close-icon');
+
+    menuButton?.addEventListener('click', () => {
+      const isHidden = mobileMenu?.classList.contains('hidden');
+      
+      if (isHidden) {
+        mobileMenu?.classList.remove('hidden');
+        menuIcon?.classList.add('hidden');
+        closeIcon?.classList.remove('hidden');
+      } else {
+        mobileMenu?.classList.add('hidden');
+        menuIcon?.classList.remove('hidden');
+        closeIcon?.classList.add('hidden');
+      }
+    });
+
+    // Close menu when clicking on a link
+    const mobileLinks = mobileMenu?.querySelectorAll('a');
+    mobileLinks?.forEach(link => {
+      link.addEventListener('click', () => {
+        mobileMenu?.classList.add('hidden');
+        menuIcon?.classList.remove('hidden');
+        closeIcon?.classList.add('hidden');
+      });
+    });
+  });
+</script>

@@ -1,0 +1,145 @@
+---
+title: Reactions API
+description: API endpoints for in-call reactions and raised hands
+order: 13
+---
+
+# Reactions API
+
+The Reactions API handles real-time reactions (emojis) and raised hands during calls.
+
+## Base URL
+
+```
+/api/reactions
+```
+
+---
+
+## Send Reaction
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/send</code>
+  </div>
+</div>
+
+Send a reaction in a call.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_abc123",
+  "type": "thumbs_up"
+}
+```
+
+**Reaction Types:**
+- `thumbs_up` 👍
+- `thumbs_down` 👎
+- `clap` 👏
+- `heart` ❤️
+- `laugh` 😂
+- `surprise` 😮
+- `raise_hand` ✋
+
+---
+
+## Get Call Reactions
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId</code>
+  </div>
+</div>
+
+Get all reactions for a call.
+
+**Query Parameters:**
+
+| Param | Type | Default |
+|-------|------|---------|
+| limit | number | 100 |
+
+---
+
+## Get Reaction Summary
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId/summary</code>
+  </div>
+</div>
+
+Get reaction counts grouped by type.
+
+**Response:**
+
+```json
+{
+  "summary": {
+    "thumbs_up": 15,
+    "heart": 8,
+    "clap": 12,
+    "raise_hand": 3
+  }
+}
+```
+
+---
+
+## Get Raised Hands
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId/raised-hands</code>
+  </div>
+</div>
+
+Get users with raised hands.
+
+**Response:**
+
+```json
+{
+  "raisedHands": [
+    {
+      "userId": "user_123",
+      "userName": "John Doe",
+      "raisedAt": "2024-01-01T00:05:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Lower Hand
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/call/:callId/lower-hand</code>
+  </div>
+</div>
+
+Lower your raised hand.
+
+---
+
+## Clear Reactions (Host)
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/call/:callId/clear</code>
+  </div>
+</div>
+
+Clear all reactions for a call. Host only.
+

@@ -1,0 +1,45 @@
+import { Hono } from "hono";
+import type { ReqVariables } from "../index.js";
+import authRoutes from "./auth/auth.route.js";
+import callsRoutes from "./calls/call.route.js";
+import contactsRoutes from "./contacts/contact.route.js";
+import emailRoutes from "./email/email.route.js";
+import notificationsRoutes from "./notifications/notification.route.js";
+import roomRoutes from "./room/room.route.js";
+import thoughtsRoutes from "./thoughts/thought.route.js";
+import mediaRoutes from "./media/media.route.js";
+import scheduleRoutes from "./schedule/schedule.route.js";
+import settingsRoutes from "./settings/settings.route.js";
+import recordingRoutes from "./recording/recording.route.js";
+import chatRoutes from "./chat/chat.route.js";
+import analyticsRoutes from "./analytics/analytics.route.js";
+import calendarRoutes from "./calendar/calendar.route.js";
+import pollsRoutes from "./polls/polls.route.js";
+import notesRoutes from "./notes/notes.route.js";
+import aiNotesRoutes from "./notes/ai-notes.route.js";
+import adminRoutes from "./admin/index.js";
+import reactionsRoutes from "./reactions/reactions.route.js";
+
+const routes = new Hono<{ Variables: ReqVariables }>();
+
+routes.route("/auth", authRoutes);
+routes.route("/calls", callsRoutes);
+routes.route("/contacts", contactsRoutes);
+routes.route("/email", emailRoutes);
+routes.route("/notifications", notificationsRoutes);
+routes.route("/room", roomRoutes);
+routes.route("/thoughts", thoughtsRoutes);
+routes.route("/media", mediaRoutes);
+routes.route("/schedule", scheduleRoutes);
+routes.route("/settings", settingsRoutes);
+routes.route("/recording", recordingRoutes);
+routes.route("/chat", chatRoutes);
+routes.route("/analytics", analyticsRoutes);
+routes.route("/calendar", calendarRoutes);
+routes.route("/polls", pollsRoutes);
+routes.route("/notes", notesRoutes);
+routes.route("/ai-notes", aiNotesRoutes);
+routes.route("/admin", adminRoutes);
+routes.route("/reactions", reactionsRoutes);
+
+export default routes;

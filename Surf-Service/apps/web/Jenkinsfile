@@ -1,0 +1,117 @@
+pipeline {
+    agent any
+
+    environment {
+        APP_NAME = 'surf-web-staging'
+        DOCKER_IMAGE = 'surf-web'
+        DOCKER_TAG = "staging-${BUILD_NUMBER}"
+        PORT = '3002'
+    }
+
+    triggers {
+        githubPush()
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                script {
+                    sh """
+                        cd apps/web
+                        docker build -t ${DOCKER_IMAGE}:${DOCKER_TAG} .
+                        docker tag ${DOCKER_IMAGE}:${DOCKER_TAG} ${DOCKER_IMAGE}:staging-latest
+                    """
+                }
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                script {
+                    sh """
+                        # Stop and remove old container
+                        docker stop ${APP_NAME} || true
+                        docker rm ${APP_NAME} || true
+
+                        # Run new container
+                        docker run -d \\
+                          --name ${APP_NAME} \\
+                          --restart unless-stopped \\
+                          -p ${PORT}:3000 \\
+                          --env-file /var/lib/jenkins/env/.env.staging \\
+                          -e NODE_ENV=staging \\
+                          ${DOCKER_IMAGE}:staging-latest
+                    """
+                }
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                script {
+                    sh """
+                        echo "Waiting for service to start..."
+                        sleep 10
+
+                        echo "Checking if container is running..."
+                        docker ps | grep ${APP_NAME}
+
+                        echo "Testing web endpoint..."
+                        curl -f http://localhost:${PORT}/ || echo "Web endpoint not available"
+                    """
+                }
+            }
+        }
+
+        stage('Cleanup Docker Images') {
+            steps {
+                script {
+                    sh """
+                        echo "Cleaning up old Docker images..."
+
+                        # Remove dangling images
+                        docker image prune -f
+
+                        # Keep only last 3 staging builds
+                        docker images ${DOCKER_IMAGE} --format "{{.Tag}}" | grep "^staging-[0-9]" | sort -t- -k2 -rn | tail -n +4 | while read tag; do
+                            echo "Removing old image: ${DOCKER_IMAGE}:\$tag"
+                            docker rmi ${DOCKER_IMAGE}:\$tag || true
+                        done
+
+                        echo "Remaining images:"
+                        docker images ${DOCKER_IMAGE}
+                    """
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Pipeline completed successfully!'
+            sh """
+                echo "Container status:"
+                docker ps | grep ${APP_NAME} || echo "Container not running!"
+
+                echo "Container logs (last 20 lines):"
+                docker logs --tail 20 ${APP_NAME} || true
+            """
+        }
+        failure {
+            echo 'Pipeline failed!'
+            sh """
+                echo "Container logs:"
+                docker logs ${APP_NAME} || true
+            """
+        }
+        cleanup {
+            cleanWs()
+        }
+    }
+}

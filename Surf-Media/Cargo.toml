@@ -1,0 +1,178 @@
+[package]
+name = "surf-media"
+version = "0.2.0"
+edition = "2021"
+description = "Production-grade media processing engine for Surf (meet.surf) - WebRTC SFU with AI integration"
+authors = ["Surf Team"]
+rust-version = "1.75"
+
+[dependencies]
+# ═══════════════════════════════════════════════════════════════════════════════
+# ASYNC RUNTIME
+# ═══════════════════════════════════════════════════════════════════════════════
+tokio = { version = "1.35", features = [
+    "full", "rt-multi-thread", "macros", "sync", "time", "net",
+    "signal", "parking_lot", "tracing"
+] }
+tokio-util = { version = "0.7", features = ["codec", "time"] }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# WEBRTC
+# ═══════════════════════════════════════════════════════════════════════════════
+webrtc = "0.11"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# HTTP SERVER (Axum + Tower)
+# ═══════════════════════════════════════════════════════════════════════════════
+axum = { version = "0.7", features = ["json", "ws", "multipart", "macros"] }
+axum-extra = { version = "0.9", features = ["typed-header"] }
+tower = { version = "0.4", features = ["full"] }
+tower-http = { version = "0.5", features = [
+    "cors", "trace", "compression-gzip", "compression-zstd",
+    "decompression-gzip", "timeout", "limit", "request-id"
+] }
+hyper = { version = "1.0", features = ["full"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# HTTP CLIENT (for AI service)
+# ═══════════════════════════════════════════════════════════════════════════════
+reqwest = { version = "0.12", default-features = false, features = [
+    "json", "multipart", "rustls-tls", "stream", "gzip", "brotli",
+    "hickory-dns", "rustls-tls-native-roots"
+] }
+
+# TLS crypto provider
+rustls = { version = "0.23", features = ["ring"] }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SERIALIZATION
+# ═══════════════════════════════════════════════════════════════════════════════
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = { version = "1.0", features = ["raw_value"] }
+serde_repr = "0.1"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# AUDIO PROCESSING
+# ═══════════════════════════════════════════════════════════════════════════════
+# Opus codec for audio encoding/decoding (requires libopus installed)
+audiopus = { version = "0.3.0-rc.0", optional = true }
+# Audio resampling
+rubato = "0.15"
+# Audio utilities
+hound = "3.5"  # WAV file handling
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# LOGGING & TRACING
+# ═══════════════════════════════════════════════════════════════════════════════
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = [
+    "env-filter", "json", "fmt", "ansi"
+] }
+tracing-appender = "0.2"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# METRICS & MONITORING
+# ═══════════════════════════════════════════════════════════════════════════════
+metrics = "0.23"
+metrics-exporter-prometheus = "0.15"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# ERROR HANDLING
+# ═══════════════════════════════════════════════════════════════════════════════
+thiserror = "2.0"
+anyhow = "1.0"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# UTILITIES
+# ═══════════════════════════════════════════════════════════════════════════════
+uuid = { version = "1.6", features = ["v4", "v7", "serde", "fast-rng"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+bytes = "1.5"
+dashmap = "6.0"
+parking_lot = { version = "0.12", features = ["send_guard"] }
+futures = "0.3"
+futures-util = "0.3"
+async-trait = "0.1"
+pin-project-lite = "0.2"
+once_cell = "1.19"
+arc-swap = "1.7"
+
+# Ring buffer for audio/video buffering
+ringbuf = "0.4"
+
+# Rate limiting
+governor = "0.6"
+
+# Retry logic
+backoff = { version = "0.4", features = ["tokio"] }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# COMPRESSION
+# ═══════════════════════════════════════════════════════════════════════════════
+flate2 = "1.0"
+zstd = "0.13"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# VIDEO PROCESSING (for WebM muxing and format conversion)
+# ═══════════════════════════════════════════════════════════════════════════════
+# For WebM muxing - we'll use ffmpeg via command execution for production reliability
+tempfile = "3.10"  # For temporary file handling during recording chunks
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# CONFIGURATION
+# ═══════════════════════════════════════════════════════════════════════════════
+dotenvy = "0.15"
+config = "0.14"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# S3/R2 STORAGE (for recordings)
+# ═══════════════════════════════════════════════════════════════════════════════
+aws-config = { version = "1.5", features = ["behavior-version-latest"] }
+aws-sdk-s3 = "1.65"
+aws-credential-types = "1.2"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# OPTIONAL: DISTRIBUTED STATE (Redis)
+# ═══════════════════════════════════════════════════════════════════════════════
+redis = { version = "0.26", features = [
+    "tokio-comp", "connection-manager", "cluster-async"
+], optional = true }
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# OPTIONAL: DATABASE (PostgreSQL)
+# ═══════════════════════════════════════════════════════════════════════════════
+sqlx = { version = "0.8", features = [
+    "runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json"
+], optional = true }
+
+[features]
+default = ["redis-cache"]
+opus = ["audiopus"]
+redis-cache = ["redis"]
+redis-cluster = ["redis"]
+postgres = ["sqlx"]
+full = ["redis-cluster", "postgres", "opus"]
+
+[[bin]]
+name = "surf-media"
+path = "src/main.rs"
+
+[lib]
+name = "surf_media"
+path = "src/lib.rs"
+
+[profile.dev]
+opt-level = 1
+debug = true
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.bench]
+inherits = "release"
+debug = true

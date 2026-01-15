@@ -1,0 +1,12 @@
+# CODEOWNERS file
+# These owners will be requested for review when someone opens a pull request
+
+# Default owners for everything in the repo
+* @Bas3line
+* @Anay0305
+* @mightbesatvik
+
+
+# You can also specify owners for specific paths:
+# /src/components/ @frontend-team
+# /src/api/ @backend-team

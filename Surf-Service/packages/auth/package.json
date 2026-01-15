@@ -1,0 +1,35 @@
+{
+  "name": "@surf/auth",
+  "main": "./dist/auth.cjs",
+  "module": "./dist/auth.mjs",
+  "types": "./dist/auth.d.ts",
+  "private": true,
+  "scripts": {
+    "build": "tsup src/auth.ts src/auth-client.ts --format esm,cjs --dts -d dist --tsconfig tsconfig.build.json"
+  },
+  "exports": {
+    "./auth-client": {
+      "types": "./dist/auth-client.d.ts",
+      "import": "./dist/auth-client.mjs",
+      "require": "./dist/auth-client.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "import": "./dist/auth.mjs",
+      "require": "./dist/auth.js"
+    }
+  },
+  "devDependencies": {
+    "@surf/typescript-config": "workspace:*",
+    "@types/node": "^25.0.2",
+    "tsup": "^8.5.1"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@surf/db": "workspace:*",
+    "axios": "^1.13.2",
+    "better-auth": "^1.4.7"
+  }
+}

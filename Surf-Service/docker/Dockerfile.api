@@ -1,0 +1,32 @@
+FROM oven/bun:1.3.4 AS builder
+
+WORKDIR /app
+
+# Copy all package.json files for workspace resolution
+COPY package.json bun.lock ./
+COPY packages ./packages
+COPY apps/api ./apps/api
+
+# Install dependencies
+RUN bun install --ignore-scripts
+
+# Build packages
+RUN cd packages/db && bun run build
+RUN cd packages/auth && bun run build
+RUN cd apps/api && bun run build
+
+# Production
+FROM oven/bun:1.3.4-slim
+
+WORKDIR /app
+
+COPY --from=builder /app/apps/api/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/apps/api/package.json ./
+
+ENV NODE_ENV=production
+ENV PORT=3001
+
+EXPOSE 3001
+
+CMD ["bun", "run", "dist/index.js"]

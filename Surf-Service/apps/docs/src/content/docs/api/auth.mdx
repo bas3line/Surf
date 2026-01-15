@@ -1,0 +1,182 @@
+---
+title: Authentication API
+description: API endpoints for user authentication, sessions, and profile management
+order: 1
+---
+
+# Authentication API
+
+Authentication is handled by **Better Auth** which provides OAuth, email/password, and magic link authentication. The API also includes profile management endpoints.
+
+## Base URL
+
+```
+/api/auth
+```
+
+---
+
+## Better Auth Endpoints
+
+Better Auth handles the following routes automatically:
+
+- `POST /api/auth/sign-up` - Email/password registration
+- `POST /api/auth/sign-in` - Email/password login
+- `POST /api/auth/sign-out` - Logout
+- `GET /api/auth/session` - Get current session
+- `POST /api/auth/magic-link` - Send magic link email
+- `GET /api/auth/callback/:provider` - OAuth callback
+
+### OAuth Providers
+
+- Google (`/api/auth/sign-in/google`)
+
+---
+
+## Check Email
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/check-email</code>
+    <span class="text-xs text-muted-foreground">No auth required</span>
+  </div>
+</div>
+
+Check if an email is already registered.
+
+**Request Body:**
+
+```json
+{
+  "email": "user@example.com"
+}
+```
+
+**Response:**
+
+```json
+{
+  "exists": true
+}
+```
+
+---
+
+## Update Profile
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/update-profile</code>
+  </div>
+</div>
+
+Update user profile information.
+
+**Request Body:**
+
+```json
+{
+  "name": "John Doe"
+}
+```
+
+**Response:**
+
+```json
+{
+  "message": "Profile updated successfully"
+}
+```
+
+---
+
+## Update Profile Image
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/update-profile-image</code>
+  </div>
+</div>
+
+Upload a new profile image. Images are stored in Cloudflare R2.
+
+**Request:** `multipart/form-data`
+
+| Field | Type | Description |
+|-------|------|-------------|
+| image | File | Image file (JPEG, PNG, GIF, WebP) |
+
+**Constraints:**
+- Max size: 5MB
+- Allowed types: `image/jpeg`, `image/png`, `image/gif`, `image/webp`
+- Magic bytes are validated to prevent spoofing
+
+**Response:**
+
+```json
+{
+  "message": "Profile image updated successfully",
+  "image": "https://r2.example.com/profiles/user_id/timestamp-random.jpg"
+}
+```
+
+---
+
+## Session Management
+
+Sessions are managed via HTTP-only cookies. The session cookie is automatically set on successful authentication.
+
+### Session Cookie
+
+- Name: `surf_session`
+- HttpOnly: `true`
+- Secure: `true` (production)
+- SameSite: `lax`
+- Max Age: 30 days
+
+### Session Data
+
+The session contains:
+
+```typescript
+interface Session {
+  id: string;
+  userId: string;
+  expiresAt: Date;
+  createdAt: Date;
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  emailVerified: boolean;
+}
+```
+
+---
+
+## Error Handling
+
+Authentication errors return appropriate HTTP status codes:
+
+| Status | Description |
+|--------|-------------|
+| 400 | Invalid input (validation failed) |
+| 401 | Unauthorized (not logged in) |
+| 403 | Forbidden (email not verified, etc.) |
+| 409 | Conflict (email already exists) |
+| 500 | Server error |
+
+**Error Response:**
+
+```json
+{
+  "message": "Error description"
+}
+```
+

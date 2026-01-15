@@ -1,0 +1,165 @@
+---
+title: Polls API
+description: API endpoints for in-call polls and voting
+order: 12
+---
+
+# Polls API
+
+The Polls API enables creating and managing polls during calls.
+
+## Base URL
+
+```
+/api/polls
+```
+
+---
+
+## Create Poll
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/create</code>
+  </div>
+</div>
+
+Create a new poll in a call.
+
+**Request Body:**
+
+```json
+{
+  "callId": "call_abc123",
+  "question": "What time works best?",
+  "options": ["10 AM", "2 PM", "4 PM"],
+  "allowMultipleAnswers": false,
+  "isAnonymous": false
+}
+```
+
+**Constraints:**
+- Question max: 500 characters
+- Options: 2-10 options
+- Option max: 200 characters each
+
+---
+
+## Get Poll
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/:pollId</code>
+  </div>
+</div>
+
+Get a specific poll with results.
+
+**Response:**
+
+```json
+{
+  "id": "poll_xyz",
+  "question": "What time works best?",
+  "options": [
+    { "id": "opt_1", "text": "10 AM", "votes": 3 },
+    { "id": "opt_2", "text": "2 PM", "votes": 5 },
+    { "id": "opt_3", "text": "4 PM", "votes": 2 }
+  ],
+  "totalVotes": 10,
+  "isClosed": false,
+  "userVote": ["opt_2"]
+}
+```
+
+---
+
+## Get Call Polls
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/call/:callId</code>
+  </div>
+</div>
+
+Get all polls for a call.
+
+---
+
+## Vote
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:pollId/vote</code>
+  </div>
+</div>
+
+Vote on a poll.
+
+**Request Body:**
+
+```json
+{
+  "optionIds": ["opt_2"]
+}
+```
+
+---
+
+## Remove Vote
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:pollId/vote</code>
+  </div>
+</div>
+
+Remove your vote from a poll.
+
+---
+
+## Close Poll
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:pollId/close</code>
+  </div>
+</div>
+
+Close a poll (creator only). No more votes allowed.
+
+---
+
+## Reopen Poll
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/:pollId/reopen</code>
+  </div>
+</div>
+
+Reopen a closed poll (creator only).
+
+---
+
+## Delete Poll
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:pollId</code>
+  </div>
+</div>
+
+Delete a poll (creator only).
+
+
+
+

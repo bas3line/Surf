@@ -1,0 +1,14 @@
+{
+  "extends": "@surf/typescript-config/react-library",
+  "compilerOptions": {
+    "module": "ESNext",
+    "target": "ES2022",
+
+    "baseUrl": ".",
+    "paths": {
+      "@call/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["."],
+  "exclude": ["node_modules", "dist"]
+}

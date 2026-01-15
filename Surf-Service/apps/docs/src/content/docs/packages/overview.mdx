@@ -1,0 +1,723 @@
+---
+title: Packages Overview
+description: Complete guide to Surf's 22 shared packages powering the monorepo
+order: 1
+---
+
+# Monorepo Packages
+
+Surf uses a **Turborepo monorepo** with 22 shared packages. Each package solves a specific problem and can be imported across applications.
+
+<img src="/diagrams/packages.svg" alt="Package Architecture" class="w-full my-8 rounded-lg border border-dashed" />
+
+---
+
+## Package Categories
+
+| Category | Packages | Purpose |
+|----------|----------|---------|
+| **Core Services** | auth, db, cache, nats, di, websocket | Essential infrastructure |
+| **Infrastructure** | circuit-breaker, config, jobs, metrics, feature-flags, performance, openapi | Operational tooling |
+| **Utilities** | types, utils, testing, i18n, privacy, tenancy, ui | Shared helpers |
+| **Config** | eslint-config, typescript-config | Build tooling |
+
+---
+
+## Core Services
+
+### @surf/auth
+
+**What it does:** Authentication using Better Auth framework.
+
+**Why it exists:** Every service needs to validate sessions. Centralizing auth logic ensures consistent security across the platform.
+
+```typescript
+import { auth, authClient } from '@surf/auth';
+
+// Server-side session validation
+const session = await auth.api.getSession({
+  headers: request.headers,
+});
+
+// Client-side auth methods
+await authClient.signIn.email({
+  email: 'user@example.com',
+  password: 'securepassword',
+});
+```
+
+**Features:**
+- Email/password authentication with verification
+- Google OAuth integration
+- Session management with secure cookies
+- Password reset flow via Resend email
+
+**Dependencies:** `@surf/db` (session storage)
+
+---
+
+### @surf/db
+
+**What it does:** Database access via Drizzle ORM.
+
+**Why it exists:** Type-safe database queries, schema management, and migrations in one place.
+
+```typescript
+import { db, schema } from '@surf/db';
+
+// Type-safe queries
+const users = await db
+  .select()
+  .from(schema.users)
+  .where(eq(schema.users.email, 'user@example.com'));
+
+// Insert with full type checking
+await db.insert(schema.calls).values({
+  id: generateId(),
+  creatorId: user.id,
+  title: 'Team Standup',
+  status: 'active',
+});
+```
+
+**Key tables:**
+- `users` - User accounts
+- `sessions` - Active sessions
+- `accounts` - OAuth connections
+- `calls` - Call records
+- `recordings` - Recording metadata
+- `contacts` - User relationships
+- `scheduledMeetings` - Future meetings
+
+**Includes:**
+- Repository pattern implementations
+- Migration runner CLI
+- Seed data generators
+
+---
+
+### @surf/cache
+
+**What it does:** High-performance distributed caching with Redis.
+
+**Why it exists:** Database queries are expensive. Caching hot data reduces latency from ~50ms to ~1ms.
+
+```typescript
+import { cache, CacheService } from '@surf/cache';
+
+// Simple get/set
+await cache.set('user:123:profile', userData, { ttl: 300 });
+const user = await cache.get('user:123:profile');
+
+// Get or compute pattern
+const contacts = await cache.getOrSet(
+  'user:123:contacts',
+  async () => await db.getContacts(userId),
+  { ttl: 600 }
+);
+
+// Batch operations
+const [user, settings] = await cache.mget([
+  'user:123:profile',
+  'user:123:settings',
+]);
+```
+
+**Features:**
+- Two-tier caching (L1 memory + L2 Redis)
+- Stale-while-revalidate pattern
+- Distributed locking for concurrent operations
+- Rate limiting (sliding window + token bucket)
+- Compression for large values
+- TypeScript decorators (`@Cacheable`, `@CacheEvict`)
+
+**Decorator example:**
+```typescript
+class UserService {
+  @Cacheable({ key: 'user:{0}', ttl: 300 })
+  async getUser(userId: string) {
+    return db.query.users.findFirst({ where: eq(users.id, userId) });
+  }
+
+  @CacheEvict({ key: 'user:{0}' })
+  async updateUser(userId: string, data: UpdateData) {
+    await db.update(users).set(data).where(eq(users.id, userId));
+  }
+}
+```
+
+---
+
+### @surf/nats
+
+**What it does:** Event-driven messaging with NATS.
+
+**Why it exists:** Services need to communicate asynchronously. A user joining a call triggers notifications, analytics updates, and more.
+
+```typescript
+import { createPublisher, createSubscriber, SUBJECTS } from '@surf/nats';
+
+// Publish events
+const publisher = await createPublisher();
+await publisher.publish(SUBJECTS.CALL_CREATED, {
+  callId: 'abc123',
+  creatorId: 'user_xyz',
+  timestamp: Date.now(),
+});
+
+// Subscribe to events
+const subscriber = await createSubscriber();
+subscriber.subscribe(SUBJECTS.CALL_PARTICIPANT_JOINED, async (msg) => {
+  await notificationService.sendJoinNotification(msg.data);
+  await analyticsService.trackJoin(msg.data);
+});
+```
+
+**Event types:**
+| Subject | Payload |
+|---------|---------|
+| `call.created` | callId, creatorId, title |
+| `call.ended` | callId, duration, participantCount |
+| `call.participant.joined` | callId, userId, joinedAt |
+| `call.participant.left` | callId, userId, leftAt |
+| `recording.started` | callId, recordingId |
+| `recording.completed` | recordingId, url, duration |
+| `ai.transcription.ready` | callId, transcript |
+
+**JetStream:** Persistent messaging for critical events that must not be lost.
+
+---
+
+### @surf/di
+
+**What it does:** Lightweight dependency injection container.
+
+**Why it exists:** Testing is easier when dependencies are injectable. Services can be mocked without changing code.
+
+```typescript
+import { Container, Injectable, Inject } from '@surf/di';
+
+@Injectable()
+class UserService {
+  constructor(
+    @Inject('DB') private db: Database,
+    @Inject('CACHE') private cache: CacheService,
+  ) {}
+
+  async getUser(id: string) {
+    return this.cache.getOrSet(`user:${id}`, () => this.db.getUser(id));
+  }
+}
+
+// Register services
+const container = new Container();
+container.register('DB', { useClass: PostgresDatabase });
+container.register('CACHE', { useClass: RedisCache });
+container.register('USER_SERVICE', { useClass: UserService });
+
+// Resolve with dependencies
+const userService = container.resolve<UserService>('USER_SERVICE');
+```
+
+**Lifecycle options:**
+- `Singleton` - One instance shared
+- `Transient` - New instance per resolution
+- `Scoped` - One instance per scope (request)
+
+---
+
+### @surf/websocket
+
+**What it does:** WebSocket server/client with room management.
+
+**Why it exists:** Real-time features (chat, presence, signaling) need persistent connections.
+
+```typescript
+import { SignalingClient, createSignalingClient } from '@surf/websocket';
+
+// Connect to media server
+const client = createSignalingClient({
+  url: 'wss://media.meet.surf/ws',
+  roomId: 'abc123',
+  userId: 'user_xyz',
+});
+
+// Send signaling messages
+client.sendOffer(sdpOffer);
+client.sendIceCandidate(candidate);
+client.sendMuteState({ audio: false, video: true });
+
+// Handle incoming messages
+client.onAnswer((answer) => {
+  peerConnection.setRemoteDescription(answer);
+});
+
+client.onParticipantJoined((participant) => {
+  updateParticipantList(participant);
+});
+```
+
+**Message types:**
+- `offer` / `answer` - SDP exchange
+- `ice_candidate` - ICE negotiation
+- `participant_joined` / `participant_left`
+- `track_added` / `track_removed`
+- `mute_changed` - Audio/video mute state
+- `recording_started` / `recording_stopped`
+
+---
+
+## Infrastructure Packages
+
+### @surf/circuit-breaker
+
+**What it does:** Prevents cascading failures when services fail.
+
+**Why it exists:** If the AI service is down, we shouldn't keep hammering it. Circuit breaker stops requests and returns fast failures.
+
+```typescript
+import { CircuitBreaker, CircuitOpenError } from '@surf/circuit-breaker';
+
+const aiBreaker = new CircuitBreaker({
+  failureThreshold: 5,    // Open after 5 failures
+  resetTimeout: 30000,    // Try again after 30s
+  successThreshold: 2,    // Close after 2 successes
+});
+
+try {
+  const result = await aiBreaker.execute(() =>
+    aiService.transcribe(audio)
+  );
+} catch (err) {
+  if (err instanceof CircuitOpenError) {
+    // Service is down, use fallback
+    return { transcript: null, error: 'Service temporarily unavailable' };
+  }
+  throw err;
+}
+```
+
+**States:**
+1. **CLOSED** - Normal operation, requests pass through
+2. **OPEN** - Failures exceeded threshold, requests fail fast
+3. **HALF_OPEN** - Testing if service recovered
+
+---
+
+### @surf/config
+
+**What it does:** Centralized configuration with Zod validation.
+
+**Why it exists:** Environment variables are strings. Config package validates and types them.
+
+```typescript
+import { loadConfig, isDevelopment } from '@surf/config';
+
+const config = loadConfig();
+
+// Fully typed configuration
+config.database.url      // string
+config.redis.host        // string
+config.server.port       // number
+config.auth.secret       // string
+config.storage.r2.bucket // string
+
+// Environment helpers
+if (isDevelopment()) {
+  console.log('Running in development mode');
+}
+```
+
+**Validated schemas:**
+- Database (URL, pool size)
+- Redis (host, port, password)
+- NATS (URL, cluster)
+- Server (port, host, CORS)
+- Auth (secret, OAuth credentials)
+- Storage (R2 credentials)
+- Email (Resend API key)
+
+---
+
+### @surf/jobs
+
+**What it does:** Background job queue with scheduling.
+
+**Why it exists:** Some operations are too slow for HTTP requests. Sending emails, processing recordings, generating transcripts happen in background.
+
+```typescript
+import { JobQueue, JobScheduler, CRON } from '@surf/jobs';
+
+const queue = await createJobQueue('default');
+
+// Enqueue a job
+await queue.enqueue({
+  type: 'SEND_EMAIL',
+  payload: {
+    to: 'user@example.com',
+    template: 'meeting-invite',
+    data: { meetingId: 'abc123' },
+  },
+  priority: 'high',
+  delay: 0, // Execute immediately
+});
+
+// Process jobs
+queue.process('SEND_EMAIL', async (job) => {
+  await emailService.send(job.payload);
+});
+
+// Scheduled jobs
+const scheduler = await createJobScheduler();
+scheduler.schedule({
+  name: 'cleanup-sessions',
+  cron: CRON.DAILY_MIDNIGHT,
+  handler: async () => {
+    await db.deleteExpiredSessions();
+  },
+});
+```
+
+**Job types:**
+| Type | Purpose |
+|------|---------|
+| `SEND_EMAIL` | Email delivery |
+| `PROCESS_RECORDING` | Convert/upload recording |
+| `TRANSCRIBE_CALL` | Generate transcript |
+| `GENERATE_NOTES` | AI meeting notes |
+| `CLEANUP_SESSIONS` | Remove expired sessions |
+
+---
+
+### @surf/metrics
+
+**What it does:** Prometheus metrics for observability.
+
+**Why it exists:** You can't improve what you can't measure. Metrics track performance, errors, and business KPIs.
+
+```typescript
+import {
+  recordHttpRequest,
+  recordDbQuery,
+  recordCacheOperation,
+  callsCreated,
+  activeUsers,
+} from '@surf/metrics';
+
+// HTTP middleware
+app.use(async (c, next) => {
+  const start = Date.now();
+  await next();
+  recordHttpRequest({
+    method: c.req.method,
+    path: c.req.path,
+    status: c.res.status,
+    duration: Date.now() - start,
+  });
+});
+
+// Business metrics
+callsCreated.inc();
+activeUsers.set(await getActiveUserCount());
+```
+
+**Metric categories:**
+- **HTTP**: Request count, duration, response size
+- **Database**: Query duration, connection pool
+- **Cache**: Hit rate, latency, size
+- **Jobs**: Enqueued, processed, failed
+- **Business**: Active calls, participants, recordings
+
+---
+
+### @surf/feature-flags
+
+**What it does:** Feature toggles for gradual rollouts.
+
+**Why it exists:** Deploy code without enabling features. Test with beta users before full release.
+
+```typescript
+import { isFeatureEnabled, FLAGS } from '@surf/feature-flags';
+
+// Simple check
+if (await isFeatureEnabled(FLAGS.AI_TRANSCRIPTION, { userId })) {
+  showTranscriptionButton();
+}
+
+// Percentage rollout
+const flag = {
+  key: 'new-video-grid',
+  type: 'percentage',
+  percentage: 25, // 25% of users
+};
+
+// Targeted rollout
+const betaFlag = {
+  key: 'dark-mode',
+  type: 'targeted',
+  rules: [
+    { attribute: 'plan', operator: 'eq', value: 'pro' },
+  ],
+};
+```
+
+**Flag types:**
+- `simple` - On/off for everyone
+- `percentage` - Gradual rollout by user ID hash
+- `targeted` - Rules based on user attributes
+- `beta` - Explicit beta user list
+- `internal` - Employee-only features
+
+---
+
+### @surf/openapi
+
+**What it does:** Generate OpenAPI 3.1 specs from Zod schemas.
+
+**Why it exists:** API documentation should match the actual code. Auto-generation ensures accuracy.
+
+```typescript
+import { OpenAPIBuilder, zodToSchema, route } from '@surf/openapi';
+
+const builder = new OpenAPIBuilder({
+  title: 'Surf API',
+  version: '1.0.0',
+});
+
+// Add route with Zod validation
+builder.addPath('/api/calls', {
+  post: route({
+    summary: 'Create a new call',
+    requestBody: zodToSchema(CreateCallSchema),
+    responses: {
+      201: zodToSchema(CallResponseSchema),
+      400: zodToSchema(ErrorSchema),
+    },
+  }),
+});
+
+// Generate spec
+const spec = builder.build();
+// Returns OpenAPI 3.1 JSON
+```
+
+**Includes:**
+- Swagger UI HTML generator
+- ReDoc HTML generator
+- Hono middleware integration
+
+---
+
+## Utility Packages
+
+### @surf/types
+
+**What it does:** Shared TypeScript types across the monorepo.
+
+```typescript
+import type {
+  ApiResponse,
+  User,
+  Call,
+  Recording,
+  Result,
+  UserId,
+  CallId,
+} from '@surf/types';
+
+// Branded types for type safety
+const userId: UserId = 'user_123' as UserId;
+const callId: CallId = 'call_456' as CallId;
+
+// Result type for error handling
+type GetUserResult = Result<User, 'NOT_FOUND' | 'UNAUTHORIZED'>;
+```
+
+---
+
+### @surf/utils
+
+**What it does:** Common utility functions.
+
+```typescript
+import { withRetry, DataLoader, dbRetryConfig } from '@surf/utils';
+
+// Retry with exponential backoff
+const result = await withRetry(
+  () => externalApi.call(),
+  dbRetryConfig // { maxAttempts: 3, baseDelay: 100 }
+);
+
+// Batch loading to prevent N+1
+const userLoader = new DataLoader(async (ids) => {
+  const users = await db.query.users.findMany({
+    where: inArray(users.id, ids),
+  });
+  return ids.map(id => users.find(u => u.id === id));
+});
+
+const user = await userLoader.load('user_123'); // Batched!
+```
+
+---
+
+### @surf/ui
+
+**What it does:** React component library.
+
+**30+ components** built on Radix UI and Tailwind:
+
+```typescript
+import {
+  Button,
+  Dialog,
+  Input,
+  Card,
+  Avatar,
+  Tabs,
+  Tooltip,
+  Badge,
+  Alert,
+} from '@surf/ui';
+
+<Dialog>
+  <DialogTrigger asChild>
+    <Button variant="primary">Open Settings</Button>
+  </DialogTrigger>
+  <DialogContent>
+    <DialogHeader>
+      <DialogTitle>Settings</DialogTitle>
+    </DialogHeader>
+    <Input placeholder="Display name" />
+    <Button>Save</Button>
+  </DialogContent>
+</Dialog>
+```
+
+---
+
+### @surf/testing
+
+**What it does:** Testing utilities and mocks.
+
+```typescript
+import {
+  createMockDatabase,
+  createMockCache,
+  createUserFixture,
+  createCallFixture,
+  assertSuccess,
+} from '@surf/testing';
+
+describe('CallService', () => {
+  const mockDb = createMockDatabase();
+  const mockCache = createMockCache();
+
+  it('creates a call', async () => {
+    const user = createUserFixture();
+    mockDb.users.findFirst.mockResolvedValue(user);
+
+    const response = await service.createCall({ title: 'Test' });
+
+    assertSuccess(response);
+    expect(response.data.title).toBe('Test');
+  });
+});
+```
+
+---
+
+### @surf/privacy
+
+**What it does:** GDPR compliance tools.
+
+```typescript
+import { DataExporter, DataDeletionManager, ConsentManager } from '@surf/privacy';
+
+// Export user data
+const exporter = new DataExporter();
+const userData = await exporter.export(userId);
+// Returns: { profile, calls, recordings, contacts, settings }
+
+// Delete user data
+const deletion = new DataDeletionManager();
+await deletion.deleteUser(userId, {
+  anonymizeRecordings: true, // Keep recordings but anonymize
+  notifyContacts: true,      // Let contacts know
+});
+
+// Consent management
+const consent = new ConsentManager();
+await consent.grantConsent(userId, 'analytics');
+await consent.revokeConsent(userId, 'marketing');
+```
+
+---
+
+### @surf/tenancy
+
+**What it does:** Multi-tenant architecture support.
+
+```typescript
+import { tenancy, getTenant, addTenantFilter } from '@surf/tenancy';
+
+// Middleware extracts tenant from subdomain
+app.use(tenancy());
+
+// Access tenant in route
+app.get('/api/users', async (c) => {
+  const tenant = getTenant(c);
+  const users = await db.query.users.findMany({
+    where: eq(users.tenantId, tenant.id),
+  });
+});
+
+// Automatic tenant filtering
+const filteredQuery = addTenantFilter(baseQuery, tenantId);
+```
+
+---
+
+### @surf/i18n
+
+**What it does:** Internationalization and localization.
+
+```typescript
+import { i18n, t, formatDate, formatCurrency } from '@surf/i18n';
+
+// Middleware sets locale from Accept-Language
+app.use(i18n({ locales: ['en', 'es', 'fr', 'de'] }));
+
+// Translate strings
+const message = t('call.started', { name: 'John' });
+// "John started a call"
+
+// Format dates/numbers for locale
+const date = formatDate(new Date(), 'long'); // "January 15, 2024"
+const price = formatCurrency(99.99, 'USD');   // "$99.99"
+```
+
+---
+
+## Package Dependencies
+
+```
+@surf/auth
+  └── @surf/db
+
+@surf/jobs
+  └── @surf/nats
+
+apps/api
+  └── @surf/auth, @surf/db, @surf/cache, @surf/nats
+      @surf/config, @surf/metrics, @surf/openapi
+      @surf/circuit-breaker, @surf/feature-flags
+      @surf/di, @surf/jobs
+
+apps/web
+  └── @surf/ui, @surf/types, @surf/websocket
+```
+
+All packages use:
+- `@surf/typescript-config` for TypeScript settings
+- `@surf/eslint-config` for linting rules

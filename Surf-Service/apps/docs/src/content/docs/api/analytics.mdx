@@ -1,0 +1,332 @@
+---
+title: Analytics API
+description: API endpoints for meeting analytics and statistics
+order: 9
+---
+
+# Analytics API
+
+The Analytics API provides comprehensive meeting statistics, participant analytics, time distribution data, and dashboard insights.
+
+## Base URL
+
+```
+/api/analytics
+```
+
+---
+
+## Time Range Parameters
+
+All analytics endpoints accept the following query parameters for filtering:
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `startDate` | `string` (ISO 8601) | Start of the date range |
+| `endDate` | `string` (ISO 8601) | End of the date range |
+| `period` | `string` | Preset period: `7d`, `30d`, `90d`, `all` |
+
+**Example:**
+```
+GET /api/analytics/stats?startDate=2024-01-01T00:00:00Z&endDate=2024-01-31T23:59:59Z
+GET /api/analytics/stats?period=30d
+```
+
+---
+
+## Get Meeting Statistics
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/stats</code>
+  </div>
+</div>
+
+Get overall meeting statistics for the current user.
+
+**Response:**
+
+```json
+{
+  "stats": {
+    "totalMeetings": 45,
+    "totalDuration": 12600,
+    "averageDuration": 280,
+    "totalParticipants": 156,
+    "averageParticipants": 3.5,
+    "meetingsHosted": 20,
+    "meetingsJoined": 25,
+    "recordedMeetings": 8,
+    "transcribedMeetings": 12
+  }
+}
+```
+
+**Stats Fields:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `totalMeetings` | `number` | Total number of meetings |
+| `totalDuration` | `number` | Total time in meetings (seconds) |
+| `averageDuration` | `number` | Average meeting length (seconds) |
+| `totalParticipants` | `number` | Total unique participants across all meetings |
+| `averageParticipants` | `number` | Average participants per meeting |
+| `meetingsHosted` | `number` | Meetings created by the user |
+| `meetingsJoined` | `number` | Meetings joined (not hosted) |
+| `recordedMeetings` | `number` | Meetings with recordings |
+| `transcribedMeetings` | `number` | Meetings with transcriptions |
+
+---
+
+## Get Participant Statistics
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/participants</code>
+  </div>
+</div>
+
+Get statistics about participants you've met with.
+
+**Response:**
+
+```json
+{
+  "participants": [
+    {
+      "userId": "user_abc",
+      "name": "Jane Smith",
+      "email": "jane@example.com",
+      "image": "https://...",
+      "meetingCount": 15,
+      "totalDuration": 4500,
+      "lastMeeting": "2024-01-15T10:00:00Z"
+    },
+    {
+      "userId": "user_xyz",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "image": "https://...",
+      "meetingCount": 8,
+      "totalDuration": 2400,
+      "lastMeeting": "2024-01-14T14:30:00Z"
+    }
+  ]
+}
+```
+
+**Notes:**
+- Results are sorted by `meetingCount` descending
+- Shows top participants you interact with most frequently
+
+---
+
+## Get Time Distribution
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/time-distribution</code>
+  </div>
+</div>
+
+Get meeting distribution by hour of day. Useful for understanding when you have the most meetings.
+
+**Response:**
+
+```json
+{
+  "distribution": [
+    { "hour": 0, "count": 0 },
+    { "hour": 1, "count": 0 },
+    { "hour": 8, "count": 5 },
+    { "hour": 9, "count": 12 },
+    { "hour": 10, "count": 15 },
+    { "hour": 11, "count": 8 },
+    { "hour": 12, "count": 3 },
+    { "hour": 13, "count": 6 },
+    { "hour": 14, "count": 10 },
+    { "hour": 15, "count": 9 },
+    { "hour": 16, "count": 7 },
+    { "hour": 17, "count": 4 },
+    { "hour": 18, "count": 2 }
+  ]
+}
+```
+
+**Fields:**
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `hour` | `number` | Hour of day (0-23, 24-hour format) |
+| `count` | `number` | Number of meetings started at this hour |
+
+---
+
+## Get Daily Statistics
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/daily</code>
+  </div>
+</div>
+
+Get daily meeting statistics over the selected time range.
+
+**Response:**
+
+```json
+{
+  "dailyStats": [
+    {
+      "date": "2024-01-01",
+      "meetingCount": 3,
+      "totalDuration": 3600,
+      "participantCount": 8
+    },
+    {
+      "date": "2024-01-02",
+      "meetingCount": 5,
+      "totalDuration": 5400,
+      "participantCount": 12
+    }
+  ]
+}
+```
+
+---
+
+## Get Meeting Details
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/meetings</code>
+  </div>
+</div>
+
+Get detailed list of meetings with pagination.
+
+**Query Parameters:**
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `limit` | `number` | `20` | Number of meetings to return |
+| `offset` | `number` | `0` | Number of meetings to skip |
+
+**Response:**
+
+```json
+{
+  "meetings": [
+    {
+      "id": "call_abc123",
+      "name": "Team Standup",
+      "createdAt": "2024-01-15T09:00:00Z",
+      "endedAt": "2024-01-15T09:30:00Z",
+      "duration": 1800,
+      "participantCount": 5,
+      "isHost": true,
+      "hasRecording": true,
+      "hasTranscript": false
+    }
+  ],
+  "total": 45,
+  "limit": 20,
+  "offset": 0
+}
+```
+
+---
+
+## Get Dashboard Data
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/dashboard</code>
+  </div>
+</div>
+
+Get comprehensive dashboard data in a single call. Returns aggregated data from all other analytics endpoints.
+
+**Response:**
+
+```json
+{
+  "stats": {
+    "totalMeetings": 45,
+    "totalDuration": 12600,
+    "averageDuration": 280,
+    "totalParticipants": 156,
+    "averageParticipants": 3.5,
+    "meetingsHosted": 20,
+    "meetingsJoined": 25,
+    "recordedMeetings": 8,
+    "transcribedMeetings": 12
+  },
+  "participants": [
+    {
+      "userId": "user_abc",
+      "name": "Jane Smith",
+      "email": "jane@example.com",
+      "meetingCount": 15,
+      "totalDuration": 4500,
+      "lastMeeting": "2024-01-15T10:00:00Z"
+    }
+  ],
+  "timeDistribution": [
+    { "hour": 9, "count": 12 },
+    { "hour": 10, "count": 15 }
+  ],
+  "dailyStats": [
+    {
+      "date": "2024-01-15",
+      "meetingCount": 3,
+      "totalDuration": 3600,
+      "participantCount": 8
+    }
+  ],
+  "recentMeetings": [
+    {
+      "id": "call_abc123",
+      "name": "Team Standup",
+      "createdAt": "2024-01-15T09:00:00Z",
+      "duration": 1800,
+      "participantCount": 5
+    }
+  ]
+}
+```
+
+**Notes:**
+- `participants` is limited to top 10 by meeting count
+- `recentMeetings` is limited to 10 most recent
+- Use individual endpoints for full paginated data
+
+---
+
+## Usage Example
+
+```typescript
+// Get dashboard data for the last 30 days
+const response = await fetch('/api/analytics/dashboard?period=30d', {
+  credentials: 'include'
+});
+
+const { stats, participants, timeDistribution, dailyStats, recentMeetings } = await response.json();
+
+// Display total meeting time
+const hours = Math.floor(stats.totalDuration / 3600);
+const minutes = Math.floor((stats.totalDuration % 3600) / 60);
+console.log(`Total time in meetings: ${hours}h ${minutes}m`);
+
+// Find peak meeting hours
+const peakHour = timeDistribution.reduce((max, curr) =>
+  curr.count > max.count ? curr : max
+);
+console.log(`Most meetings at: ${peakHour.hour}:00`);
+```

@@ -1,0 +1,32 @@
+---
+import Container from "./Container.astro";
+---
+
+<footer class="border-t border-dashed">
+  <div
+    class="sm:w-[calc(100%-100px)] sm:border-x mx-auto sm:border-dashed bg-background"
+  >
+    <Container class="py-5">
+      <div class="h-full flex justify-between items-center my-auto">
+        <div class="text-center md:text-left">
+          <p class="text-foreground text-sm">
+            © Surf Meet {new Date().getFullYear()}.
+          </p>
+        </div>
+        <div class="flex space-x-8">
+          <a
+            target="_blank"
+            href="https://github.com"
+            class="text-sm text-foreground hover:underline underline-offset-[3px] decoration-dashed focus-visible:outline-dashed focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </Container>
+  </div>
+</footer>
+
+
+
+

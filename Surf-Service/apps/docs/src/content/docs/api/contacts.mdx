@@ -1,0 +1,226 @@
+---
+title: Contacts API
+description: API endpoints for managing contacts and contact requests
+order: 7
+---
+
+# Contacts API
+
+The Contacts API handles contact management including sending invitations, accepting/rejecting requests, and managing your contact list.
+
+## Base URL
+
+```
+/api/contacts
+```
+
+---
+
+## Send Contact Invitation
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-post">POST</span>
+    <code class="text-sm font-mono">/invite</code>
+  </div>
+</div>
+
+Send a contact invitation to another user by email.
+
+**Request Body:**
+
+```json
+{
+  "receiverEmail": "user@example.com"
+}
+```
+
+**Response (201):**
+
+```json
+{
+  "message": "Invitation sent successfully",
+  "requestId": "cuid_abc123"
+}
+```
+
+**Errors:**
+
+| Status | Description |
+|--------|-------------|
+| `400` | Invalid email format |
+| `409` | Contact request already exists or user is already a contact |
+| `404` | User with this email not found |
+
+---
+
+## Get Pending Requests
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/requests</code>
+  </div>
+</div>
+
+Get all pending contact requests sent to the current user.
+
+**Response:**
+
+```json
+{
+  "requests": [
+    {
+      "id": "cuid_abc123",
+      "senderId": "user_xyz",
+      "senderName": "John Doe",
+      "senderEmail": "john@example.com",
+      "senderImage": "https://...",
+      "createdAt": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Accept Contact Request
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/requests/:id/accept</code>
+  </div>
+</div>
+
+Accept a pending contact request. Creates a bidirectional contact relationship.
+
+**Response:**
+
+```json
+{
+  "message": "Contact request accepted",
+  "contact": {
+    "id": "contact_id",
+    "userId": "user_xyz",
+    "name": "John Doe",
+    "email": "john@example.com",
+    "image": "https://..."
+  }
+}
+```
+
+**Errors:**
+
+| Status | Description |
+|--------|-------------|
+| `400` | Invalid request ID format |
+| `404` | Request not found or already processed |
+
+---
+
+## Reject Contact Request
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-patch">PATCH</span>
+    <code class="text-sm font-mono">/requests/:id/reject</code>
+  </div>
+</div>
+
+Reject a pending contact request.
+
+**Response:**
+
+```json
+{
+  "message": "Contact request rejected"
+}
+```
+
+**Errors:**
+
+| Status | Description |
+|--------|-------------|
+| `400` | Invalid request ID format |
+| `404` | Request not found or already processed |
+
+---
+
+## Get All Contacts
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-get">GET</span>
+    <code class="text-sm font-mono">/</code>
+  </div>
+</div>
+
+Get all contacts for the current user.
+
+**Response:**
+
+```json
+{
+  "contacts": [
+    {
+      "id": "contact_id",
+      "userId": "user_xyz",
+      "name": "John Doe",
+      "email": "john@example.com",
+      "image": "https://...",
+      "createdAt": "2024-01-01T00:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Delete Contact
+
+<div class="not-prose my-4 p-4 border border-dashed rounded-lg bg-card/30">
+  <div class="flex items-start gap-3">
+    <span class="method-badge method-delete">DELETE</span>
+    <code class="text-sm font-mono">/:id</code>
+  </div>
+</div>
+
+Remove a contact from your contact list. This removes the contact from both users' lists.
+
+**Response:**
+
+```json
+{
+  "message": "Contact deleted successfully"
+}
+```
+
+---
+
+## Contact Workflow
+
+```
+┌─────────────────┐         ┌─────────────────┐
+│     User A      │         │     User B      │
+└────────┬────────┘         └────────┬────────┘
+         │                           │
+         │  POST /invite             │
+         │  {receiverEmail: B}       │
+         │────────────────────────►  │
+         │                           │
+         │                  GET /requests
+         │                  (sees A's invite)
+         │                           │
+         │                  PATCH /requests/:id/accept
+         │  ◄────────────────────────│
+         │                           │
+         │    Both users now have    │
+         │    each other as contacts │
+         │                           │
+         ▼                           ▼
+┌─────────────────────────────────────────────┐
+│         Bidirectional Contact               │
+│         (Can invite each other to calls)    │
+└─────────────────────────────────────────────┘
+```

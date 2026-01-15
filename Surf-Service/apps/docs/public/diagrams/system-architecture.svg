@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" style="background:#0a0a0a">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#888"/>
+    </marker>
+    <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3b82f6"/>
+    </marker>
+    <marker id="arrowhead-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22c55e"/>
+    </marker>
+    <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#f97316"/>
+    </marker>
+  </defs>
+
+  <!-- Title -->
+  <text x="600" y="40" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="24" font-weight="bold">Surf System Architecture</text>
+
+  <!-- Browser/Client Box -->
+  <rect x="420" y="70" width="360" height="100" rx="12" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="8,4" filter="url(#rough)"/>
+  <text x="600" y="100" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">BROWSER</text>
+  <text x="600" y="125" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="12">Next.js 16 + React 19</text>
+  <text x="600" y="145" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="11">WebRTC Client | SFU Connection</text>
+
+  <!-- Arrow from Browser to API -->
+  <path d="M 500 175 L 500 240" stroke="#888" stroke-width="2" fill="none" marker-end="url(#arrowhead)" stroke-dasharray="5,3"/>
+  <text x="440" y="210" fill="#888" font-family="ui-monospace, monospace" font-size="10">HTTP/REST</text>
+
+  <!-- Arrow from Browser to Media (WebSocket) -->
+  <path d="M 700 175 L 700 240" stroke="#22c55e" stroke-width="2" fill="none" marker-end="url(#arrowhead-green)"/>
+  <text x="720" y="210" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10">WebSocket</text>
+
+  <!-- Surf-Service (API) Box -->
+  <rect x="100" y="250" width="320" height="180" rx="12" fill="#1a1a2e" stroke="#3b82f6" stroke-width="2" filter="url(#rough)"/>
+  <text x="260" y="280" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">Surf-Service</text>
+  <text x="260" y="300" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="11">Hono + Bun | Port 1284</text>
+  <line x1="120" y1="315" x2="400" y2="315" stroke="#333" stroke-width="1"/>
+  <text x="130" y="340" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Authentication (Better Auth)</text>
+  <text x="130" y="360" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Call Management + Recording</text>
+  <text x="130" y="380" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Contacts, Schedule, Notes</text>
+  <text x="130" y="400" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Media Server Proxy</text>
+  <text x="130" y="420" fill="#666" font-family="ui-monospace, monospace" font-size="11">- 2-Tier Cache (L1 + Redis)</text>
+
+  <!-- Surf-Media (Rust SFU) Box -->
+  <rect x="500" y="250" width="320" height="180" rx="12" fill="#1a2e1a" stroke="#22c55e" stroke-width="2" filter="url(#rough)"/>
+  <text x="660" y="280" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">Surf-Media</text>
+  <text x="660" y="300" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="11">Rust + Axum | Port 9091</text>
+  <line x1="520" y1="315" x2="800" y2="315" stroke="#333" stroke-width="1"/>
+  <text x="530" y="340" fill="#666" font-family="ui-monospace, monospace" font-size="11">- WebRTC SFU (webrtc-rs)</text>
+  <text x="530" y="360" fill="#666" font-family="ui-monospace, monospace" font-size="11">- WebSocket Signaling</text>
+  <text x="530" y="380" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Media Routing (N-1 forward)</text>
+  <text x="530" y="400" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Server-side Recording</text>
+  <text x="530" y="420" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Audio to AI Service</text>
+
+  <!-- Surf-AI Box -->
+  <rect x="900" y="250" width="200" height="130" rx="12" fill="#2e1a2e" stroke="#a855f7" stroke-width="2" filter="url(#rough)"/>
+  <text x="1000" y="280" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">Surf-AI</text>
+  <text x="1000" y="300" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="11">Python | Port 3001</text>
+  <line x1="920" y1="315" x2="1080" y2="315" stroke="#333" stroke-width="1"/>
+  <text x="930" y="340" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Whisper STT</text>
+  <text x="930" y="360" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Speaker Diarization</text>
+  <text x="930" y="370" fill="#666" font-family="ui-monospace, monospace" font-size="11">- Meeting Summary</text>
+
+  <!-- Arrow from API to Media (internal) -->
+  <path d="M 420 340 L 500 340" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrowhead-orange)" stroke-dasharray="5,3"/>
+  <text x="460" y="330" fill="#f97316" font-family="ui-monospace, monospace" font-size="9">Internal</text>
+
+  <!-- Arrow from Media to AI -->
+  <path d="M 820 315 L 900 315" stroke="#a855f7" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+  <text x="850" y="305" fill="#a855f7" font-family="ui-monospace, monospace" font-size="9">Audio</text>
+
+  <!-- Data Layer Title -->
+  <text x="600" y="480" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="12">DATA LAYER</text>
+  <line x1="100" y1="490" x2="1100" y2="490" stroke="#333" stroke-width="1" stroke-dasharray="4,4"/>
+
+  <!-- PostgreSQL -->
+  <rect x="100" y="520" width="180" height="90" rx="8" fill="#1a1a2e" stroke="#06b6d4" stroke-width="2" filter="url(#rough)"/>
+  <text x="190" y="550" text-anchor="middle" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">PostgreSQL</text>
+  <text x="190" y="575" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="10">Drizzle ORM</text>
+  <text x="190" y="595" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="9">Users, Sessions, Calls</text>
+
+  <!-- Redis -->
+  <rect x="320" y="520" width="180" height="90" rx="8" fill="#2e1a1a" stroke="#ef4444" stroke-width="2" filter="url(#rough)"/>
+  <text x="410" y="550" text-anchor="middle" fill="#ef4444" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">Redis/Valkey</text>
+  <text x="410" y="575" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="10">L2 Cache + State</text>
+  <text x="410" y="595" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="9">Sessions, Room State</text>
+
+  <!-- NATS -->
+  <rect x="540" y="520" width="180" height="90" rx="8" fill="#1a2e2e" stroke="#14b8a6" stroke-width="2" filter="url(#rough)"/>
+  <text x="630" y="550" text-anchor="middle" fill="#14b8a6" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">NATS</text>
+  <text x="630" y="575" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="10">Event Pub/Sub</text>
+  <text x="630" y="595" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="9">JetStream Persistence</text>
+
+  <!-- Cloudflare R2 -->
+  <rect x="760" y="520" width="180" height="90" rx="8" fill="#2e2e1a" stroke="#f59e0b" stroke-width="2" filter="url(#rough)"/>
+  <text x="850" y="550" text-anchor="middle" fill="#f59e0b" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">Cloudflare R2</text>
+  <text x="850" y="575" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="10">Object Storage</text>
+  <text x="850" y="595" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="9">Recordings, Profiles</text>
+
+  <!-- Resend -->
+  <rect x="980" y="520" width="120" height="90" rx="8" fill="#1a1a1a" stroke="#888" stroke-width="2" filter="url(#rough)"/>
+  <text x="1040" y="550" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">Resend</text>
+  <text x="1040" y="575" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="10">Email API</text>
+  <text x="1040" y="595" text-anchor="middle" fill="#555" font-family="ui-monospace, monospace" font-size="9">Invites, Verify</text>
+
+  <!-- Connections from API to data layer -->
+  <path d="M 200 430 L 190 520" stroke="#06b6d4" stroke-width="1.5" fill="none" stroke-dasharray="3,3"/>
+  <path d="M 280 430 L 410 520" stroke="#ef4444" stroke-width="1.5" fill="none" stroke-dasharray="3,3"/>
+  <path d="M 340 430 L 630 520" stroke="#14b8a6" stroke-width="1.5" fill="none" stroke-dasharray="3,3"/>
+
+  <!-- Connections from Media to data layer -->
+  <path d="M 660 430 L 410 520" stroke="#ef4444" stroke-width="1.5" fill="none" stroke-dasharray="3,3"/>
+  <path d="M 720 430 L 850 520" stroke="#f59e0b" stroke-width="1.5" fill="none" stroke-dasharray="3,3"/>
+
+  <!-- Legend -->
+  <rect x="100" y="650" width="1000" height="120" rx="8" fill="#111" stroke="#333" stroke-width="1"/>
+  <text x="120" y="680" fill="#888" font-family="ui-monospace, monospace" font-size="12" font-weight="bold">LEGEND</text>
+
+  <line x1="120" y1="705" x2="170" y2="705" stroke="#888" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="180" y="710" fill="#666" font-family="ui-monospace, monospace" font-size="10">HTTP/REST</text>
+
+  <line x1="300" y1="705" x2="350" y2="705" stroke="#22c55e" stroke-width="2"/>
+  <text x="360" y="710" fill="#666" font-family="ui-monospace, monospace" font-size="10">WebSocket (Persistent)</text>
+
+  <line x1="520" y1="705" x2="570" y2="705" stroke="#f97316" stroke-width="2" stroke-dasharray="5,3"/>
+  <text x="580" y="710" fill="#666" font-family="ui-monospace, monospace" font-size="10">Internal Service Call</text>
+
+  <line x1="750" y1="705" x2="800" y2="705" stroke="#a855f7" stroke-width="2"/>
+  <text x="810" y="710" fill="#666" font-family="ui-monospace, monospace" font-size="10">Audio Stream</text>
+
+  <text x="120" y="745" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="10">Blue = Surf-Service (API)</text>
+  <text x="350" y="745" fill="#22c55e" font-family="ui-monospace, monospace" font-size="10">Green = Surf-Media (SFU)</text>
+  <text x="580" y="745" fill="#a855f7" font-family="ui-monospace, monospace" font-size="10">Purple = Surf-AI</text>
+  <text x="780" y="745" fill="#f59e0b" font-family="ui-monospace, monospace" font-size="10">Orange = Storage</text>
+</svg>

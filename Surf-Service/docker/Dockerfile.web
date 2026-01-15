@@ -1,0 +1,50 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Install bun
+RUN npm install -g bun
+
+# Copy everything for workspace resolution
+COPY package.json bun.lock ./
+COPY packages ./packages
+COPY apps/web ./apps/web
+COPY tsconfig.json ./
+
+# Install dependencies
+RUN bun install --ignore-scripts
+
+# Build args for Next.js public env vars
+ARG NEXT_PUBLIC_BACKEND_URL
+ARG NEXT_PUBLIC_CALLBACK_URL
+ARG NEXT_PUBLIC_WS_PRODUCTION_URL
+ARG NEXT_PUBLIC_MEDIA_WS_URL
+
+ENV NEXT_PUBLIC_BACKEND_URL=$NEXT_PUBLIC_BACKEND_URL
+ENV NEXT_PUBLIC_CALLBACK_URL=$NEXT_PUBLIC_CALLBACK_URL
+ENV NEXT_PUBLIC_WS_PRODUCTION_URL=$NEXT_PUBLIC_WS_PRODUCTION_URL
+ENV NEXT_PUBLIC_MEDIA_WS_URL=$NEXT_PUBLIC_MEDIA_WS_URL
+
+# Build packages
+RUN cd packages/db && bun run build
+RUN cd packages/auth && bun run build
+
+# Build frontend
+RUN cd apps/web && bun run build
+
+# Production
+FROM node:20-alpine
+
+WORKDIR /app
+
+COPY --from=builder /app/apps/web/.next ./.next
+COPY --from=builder /app/apps/web/public ./public
+COPY --from=builder /app/apps/web/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+EXPOSE 3000
+
+CMD ["npx", "next", "start", "-p", "3000"]

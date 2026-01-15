@@ -1,0 +1,46 @@
+# Development Docker Compose
+# Run with: docker compose -f docker-compose.dev.yml up -d
+#
+# This starts the infrastructure services needed for local development:
+# - Redis: Caching, sessions, rate limiting
+# - NATS: Event messaging between services
+#
+# The API and Web apps run directly via `bun run dev`
+
+services:
+  # Redis/Valkey for caching
+  redis:
+    image: valkey/valkey:8-alpine
+    container_name: shonen-dev-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: valkey-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # NATS for event messaging
+  nats:
+    image: nats:2-alpine
+    container_name: shonen-dev-nats
+    restart: unless-stopped
+    ports:
+      - "4222:4222"   # Client connections
+      - "8222:8222"   # HTTP monitoring
+    command: ["--js", "--sd", "/data"]  # Enable JetStream with storage
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "nats-server", "--signal", "ldm"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  redis-data:
+  nats-data:

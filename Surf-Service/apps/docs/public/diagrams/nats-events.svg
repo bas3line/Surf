@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 950" style="background:#0a0a0a">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#888"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#a855f7"/>
+    </marker>
+    <marker id="arr-green" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#22c55e"/>
+    </marker>
+    <linearGradient id="nats-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#a855f7;stop-opacity:0.5"/>
+      <stop offset="100%" style="stop-color:#6366f1;stop-opacity:0.2"/>
+    </linearGradient>
+    <filter id="glow-purple">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Title -->
+  <text x="750" y="45" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="28" font-weight="bold">NATS Event-Driven Architecture</text>
+  <text x="750" y="75" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="14">Pub/Sub Messaging | JetStream Persistence | Service Decoupling</text>
+
+  <!-- NATS Server (Central) -->
+  <ellipse cx="750" cy="350" rx="200" ry="100" fill="url(#nats-grad)" stroke="#a855f7" stroke-width="3" filter="url(#glow-purple)"/>
+  <text x="750" y="330" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="24" font-weight="bold">NATS</text>
+  <text x="750" y="355" text-anchor="middle" fill="#fff" font-family="ui-monospace, monospace" font-size="14">JetStream</text>
+  <text x="750" y="380" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="11">Sub-millisecond latency</text>
+  <text x="750" y="400" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="11">At-least-once delivery</text>
+
+  <!-- Publishers -->
+  <rect x="50" y="150" width="220" height="400" rx="16" fill="#111" stroke="#3b82f6" stroke-width="2"/>
+  <text x="160" y="185" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">PUBLISHERS</text>
+
+  <!-- Surf-API Publisher -->
+  <rect x="70" y="210" width="180" height="80" rx="10" fill="#1a1a2e" stroke="#f97316" stroke-width="2"/>
+  <text x="160" y="240" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">Surf-API</text>
+  <text x="160" y="260" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">call.*, user.*</text>
+  <text x="160" y="278" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">recording.*, schedule.*</text>
+
+  <!-- Surf-Media Publisher -->
+  <rect x="70" y="310" width="180" height="80" rx="10" fill="#1a1a2e" stroke="#22c55e" stroke-width="2"/>
+  <text x="160" y="340" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">Surf-Media</text>
+  <text x="160" y="360" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">media.*, track.*</text>
+  <text x="160" y="378" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">participant.*</text>
+
+  <!-- Surf-AI Publisher -->
+  <rect x="70" y="410" width="180" height="80" rx="10" fill="#1a1a2e" stroke="#06b6d4" stroke-width="2"/>
+  <text x="160" y="440" text-anchor="middle" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">Surf-AI</text>
+  <text x="160" y="460" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">ai.transcription.*</text>
+  <text x="160" y="478" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">ai.summary.*</text>
+
+  <!-- Publisher arrows -->
+  <path d="M 270 250 L 550 300" stroke="#f97316" stroke-width="2" marker-end="url(#arr)"/>
+  <path d="M 270 350 L 550 350" stroke="#22c55e" stroke-width="2" marker-end="url(#arr)"/>
+  <path d="M 270 450 L 550 400" stroke="#06b6d4" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Subscribers -->
+  <rect x="1230" y="150" width="220" height="400" rx="16" fill="#111" stroke="#22c55e" stroke-width="2"/>
+  <text x="1340" y="185" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="16" font-weight="bold">SUBSCRIBERS</text>
+
+  <!-- Surf-API Subscriber -->
+  <rect x="1250" y="210" width="180" height="80" rx="10" fill="#1a1a2e" stroke="#f97316" stroke-width="2"/>
+  <text x="1340" y="240" text-anchor="middle" fill="#f97316" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">Surf-API</text>
+  <text x="1340" y="260" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">Updates call state</text>
+  <text x="1340" y="278" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">Saves transcripts</text>
+
+  <!-- Surf-Media Subscriber -->
+  <rect x="1250" y="310" width="180" height="80" rx="10" fill="#1a1a2e" stroke="#22c55e" stroke-width="2"/>
+  <text x="1340" y="340" text-anchor="middle" fill="#22c55e" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">Surf-Media</text>
+  <text x="1340" y="360" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">Start/stop recording</text>
+  <text x="1340" y="378" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">Lock/unlock calls</text>
+
+  <!-- Jobs Worker Subscriber -->
+  <rect x="1250" y="410" width="180" height="80" rx="10" fill="#1a1a2e" stroke="#eab308" stroke-width="2"/>
+  <text x="1340" y="440" text-anchor="middle" fill="#eab308" font-family="ui-monospace, monospace" font-size="13" font-weight="bold">Jobs Worker</text>
+  <text x="1340" y="460" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">Send notifications</text>
+  <text x="1340" y="478" text-anchor="middle" fill="#888" font-family="ui-monospace, monospace" font-size="10">Process emails</text>
+
+  <!-- Subscriber arrows -->
+  <path d="M 950 300 L 1230 250" stroke="#f97316" stroke-width="2" marker-end="url(#arr)"/>
+  <path d="M 950 350 L 1230 350" stroke="#22c55e" stroke-width="2" marker-end="url(#arr)"/>
+  <path d="M 950 400 L 1230 450" stroke="#eab308" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Event Categories -->
+  <rect x="50" y="580" width="1400" height="340" rx="16" fill="#111" stroke="#a855f7" stroke-width="2"/>
+  <text x="80" y="620" fill="#a855f7" font-family="ui-monospace, monospace" font-size="18" font-weight="bold">Event Subjects & Payloads</text>
+
+  <!-- Call Events -->
+  <rect x="80" y="650" width="320" height="250" rx="10" fill="#1a1a2e" stroke="#3b82f6" stroke-width="1"/>
+  <text x="240" y="680" text-anchor="middle" fill="#3b82f6" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">call.*</text>
+
+  <text x="100" y="710" fill="#fff" font-family="ui-monospace, monospace" font-size="11">call.created</text>
+  <text x="100" y="728" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, creatorId, name }</text>
+
+  <text x="100" y="755" fill="#fff" font-family="ui-monospace, monospace" font-size="11">call.ended</text>
+  <text x="100" y="773" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, duration, participantCount }</text>
+
+  <text x="100" y="800" fill="#fff" font-family="ui-monospace, monospace" font-size="11">call.participant.joined</text>
+  <text x="100" y="818" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, userId, timestamp }</text>
+
+  <text x="100" y="845" fill="#fff" font-family="ui-monospace, monospace" font-size="11">call.participant.left</text>
+  <text x="100" y="863" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, userId, duration }</text>
+
+  <text x="100" y="890" fill="#fff" font-family="ui-monospace, monospace" font-size="11">call.locked / call.unlocked</text>
+
+  <!-- Recording Events -->
+  <rect x="420" y="650" width="320" height="250" rx="10" fill="#1a1a2e" stroke="#ef4444" stroke-width="1"/>
+  <text x="580" y="680" text-anchor="middle" fill="#ef4444" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">recording.*</text>
+
+  <text x="440" y="710" fill="#fff" font-family="ui-monospace, monospace" font-size="11">recording.start</text>
+  <text x="440" y="728" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, recordingId }</text>
+
+  <text x="440" y="755" fill="#fff" font-family="ui-monospace, monospace" font-size="11">recording.stop</text>
+  <text x="440" y="773" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, recordingId }</text>
+
+  <text x="440" y="800" fill="#fff" font-family="ui-monospace, monospace" font-size="11">recording.completed</text>
+  <text x="440" y="818" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ recordingId, url, duration, size }</text>
+
+  <text x="440" y="845" fill="#fff" font-family="ui-monospace, monospace" font-size="11">recording.failed</text>
+  <text x="440" y="863" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ recordingId, error }</text>
+
+  <text x="440" y="890" fill="#fff" font-family="ui-monospace, monospace" font-size="11">recording.finalize</text>
+
+  <!-- AI Events -->
+  <rect x="760" y="650" width="320" height="250" rx="10" fill="#1a1a2e" stroke="#06b6d4" stroke-width="1"/>
+  <text x="920" y="680" text-anchor="middle" fill="#06b6d4" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">ai.*</text>
+
+  <text x="780" y="710" fill="#fff" font-family="ui-monospace, monospace" font-size="11">ai.transcription.started</text>
+  <text x="780" y="728" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId }</text>
+
+  <text x="780" y="755" fill="#fff" font-family="ui-monospace, monospace" font-size="11">ai.transcription.segment</text>
+  <text x="780" y="773" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, speaker, text, timestamp }</text>
+
+  <text x="780" y="800" fill="#fff" font-family="ui-monospace, monospace" font-size="11">ai.transcription.completed</text>
+  <text x="780" y="818" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, segments[], fullText }</text>
+
+  <text x="780" y="845" fill="#fff" font-family="ui-monospace, monospace" font-size="11">ai.summary.ready</text>
+  <text x="780" y="863" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ callId, summary, actionItems[] }</text>
+
+  <!-- Notification Events -->
+  <rect x="1100" y="650" width="320" height="250" rx="10" fill="#1a1a2e" stroke="#eab308" stroke-width="1"/>
+  <text x="1260" y="680" text-anchor="middle" fill="#eab308" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">notification.*</text>
+
+  <text x="1120" y="710" fill="#fff" font-family="ui-monospace, monospace" font-size="11">notification.email</text>
+  <text x="1120" y="728" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ to, template, data }</text>
+
+  <text x="1120" y="755" fill="#fff" font-family="ui-monospace, monospace" font-size="11">notification.push</text>
+  <text x="1120" y="773" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ userId, title, body }</text>
+
+  <text x="1120" y="800" fill="#fff" font-family="ui-monospace, monospace" font-size="11">notification.in_app</text>
+  <text x="1120" y="818" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ userId, type, data }</text>
+
+  <text x="1120" y="845" fill="#fff" font-family="ui-monospace, monospace" font-size="11">schedule.reminder</text>
+  <text x="1120" y="863" fill="#666" font-family="ui-monospace, monospace" font-size="9">{ meetingId, userId, startsIn }</text>
+
+  <!-- JetStream info -->
+  <rect x="500" y="110" width="500" height="60" rx="10" fill="#1a1a2e" stroke="#a855f7" stroke-width="2"/>
+  <text x="750" y="140" text-anchor="middle" fill="#a855f7" font-family="ui-monospace, monospace" font-size="14" font-weight="bold">JetStream: Persistent Messaging</text>
+  <text x="750" y="160" text-anchor="middle" fill="#666" font-family="ui-monospace, monospace" font-size="11">Messages stored to disk | Replay on subscriber crash | Exactly-once semantics</text>
+</svg>
