@@ -198,7 +198,8 @@ bun run dev:all          # Start all services
 bun run dev:docs         # Start documentation site
 bun run build            # Build all packages
 bun run lint             # Lint code
-bun run format           # Format code
+bun run format           # Check code formatting
+bun run format:fix       # Fix code formatting
 
 # Database
 bun run db:generate      # Generate migrations
